@@ -10,6 +10,7 @@ __pycache__/
 outputs/**
 !outputs/**/
 !outputs/**/.gitkeep
+outputs/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -19,4 +20,7 @@ outputs/**
 outputs/*
 !outputs/**/
 !outputs/**/.gitkeep
+
+# Render intermedio para control visual de documentos
+resultados/qa-docx/
 
