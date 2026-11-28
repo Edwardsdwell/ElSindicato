@@ -12,7 +12,7 @@ También se conservan allí dependencias, documentación, cachés y salidas comp
 
 ## Inicio
 
-Requiere Python 3.10 o posterior. Desde la raíz del proyecto:
+Se Corrió con Python 3.13.2. Desde la raíz del proyecto:
 
 ```powershell
 py jugar.py
