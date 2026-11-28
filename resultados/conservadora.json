@@ -1,0 +1,63 @@
+{
+  "fecha_utc": "2026-11-28T21:25:14.007725+00:00",
+  "python": "3.13.2",
+  "hardware": {
+    "procesador": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "nucleos_logicos": 8,
+    "sistema": "Windows-11-10.0.26200-SP0"
+  },
+  "duracion_total_segundos": 147.26,
+  "dependencias": {
+    "numpy": "2.5.5",
+    "networkx": "3.7",
+    "osmnx": "2.2.0",
+    "matplotlib": "3.11.2",
+    "pytest": "8.4.1"
+  },
+  "hash_codigo_sha256": "fd4e9334188db8feab2fef2a678e0d71b50a019162fb80230f87ae4485fd3c20",
+  "hash_modelos_sha256": "92318e117164d3c8eaf5759454005dbcd9724d80ce0a1cb0312d8e09d05dda1f",
+  "argumentos": {
+    "semillas": "0-29",
+    "dias": 365,
+    "dificultad": "normal",
+    "politica": "conservadora",
+    "epsilon_minis": 0.02,
+    "epsilon_transito": 0.0,
+    "salida": "resultados\\conservadora.csv"
+  },
+  "semillas": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "filas": 30,
+  "csv": "conservadora.csv",
+  "politicas_congeladas": true
+}

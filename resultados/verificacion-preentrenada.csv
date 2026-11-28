@@ -1,0 +1,4 @@
+﻿semilla,politica,dificultad,dias,reputacion_final,ingreso_medio_minibus_dia,faltas_dia,accidentes_dia,arrestos_dia,cuotas_pagadas,deuda,conductores_sobrevivientes,meta_colectiva_alcanzada,dia_activacion_transito
+0,preentrenada,normal,30,5.0,316.23800000000006,0.4666666666666667,0.4,0.0,3582.347447073472,116.28268991282688,5,False,
+1,preentrenada,normal,30,5.0,323.014,0.36666666666666664,0.26666666666666666,0.0,3602.4657534246553,96.16438356164383,5,False,
+2,preentrenada,normal,30,5.0,317.64733333333334,0.36666666666666664,0.3,0.0,3576.369863013697,122.2602739726027,5,False,

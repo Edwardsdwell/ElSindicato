@@ -1,0 +1,4 @@
+﻿semilla,politica,dificultad,dias,reputacion_final,ingreso_medio_minibus_dia,faltas_dia,accidentes_dia,arrestos_dia,cuotas_pagadas,deuda,conductores_sobrevivientes,meta_colectiva_alcanzada,dia_activacion_transito
+0,conservadora,normal,30,5.0,320.414,0.3,0.3,0.0,3698.630136986299,0.0,5,False,
+1,conservadora,normal,30,5.0,325.83799999999997,0.5,0.3333333333333333,0.0,3698.630136986299,0.0,5,False,
+2,conservadora,normal,30,5.0,325.228,0.5,0.5,0.0,3698.630136986299,0.0,5,False,

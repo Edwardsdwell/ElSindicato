@@ -1,0 +1,4 @@
+﻿semilla,politica,dificultad,dias,reputacion_final,ingreso_medio_minibus_dia,faltas_dia,accidentes_dia,arrestos_dia,cuotas_pagadas,deuda,conductores_sobrevivientes,meta_colectiva_alcanzada,dia_activacion_transito
+0,economica,normal,30,4.964000000000079,314.834,0.5666666666666667,0.4,0.0,3698.630136986299,0.0,5,False,
+1,economica,normal,30,5.0,320.452,0.16666666666666666,0.16666666666666666,0.0,3698.630136986299,0.0,5,False,
+2,economica,normal,30,5.0,325.62,0.3,0.3,0.0,3698.630136986299,0.0,5,False,

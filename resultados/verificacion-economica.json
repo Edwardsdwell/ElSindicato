@@ -1,0 +1,30 @@
+{
+  "fecha_utc": "2026-11-28T21:01:57.478123+00:00",
+  "python": "3.13.2",
+  "dependencias": {
+    "numpy": "2.5.5",
+    "networkx": "3.7",
+    "osmnx": "2.2.0",
+    "matplotlib": "3.11.2",
+    "pytest": null
+  },
+  "hash_codigo_sha256": "51367b207f013dc023a6ff50f2cbe2dc6f1141b98092da2bdbdb4423b33246a0",
+  "hash_modelos_sha256": "92318e117164d3c8eaf5759454005dbcd9724d80ce0a1cb0312d8e09d05dda1f",
+  "argumentos": {
+    "semillas": "0-2",
+    "dias": 30,
+    "dificultad": "normal",
+    "politica": "economica",
+    "epsilon_minis": 0.02,
+    "epsilon_transito": 0.0,
+    "salida": "resultados\\verificacion-economica.csv"
+  },
+  "semillas": [
+    0,
+    1,
+    2
+  ],
+  "filas": 3,
+  "csv": "verificacion-economica.csv",
+  "politicas_congeladas": true
+}

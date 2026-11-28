@@ -1,0 +1,88 @@
+{
+ "resultado": {
+  "final": "GANADOR ÚNICO (meta colectiva del sindicato NO alcanzada)",
+  "ganadores": [
+   2
+  ],
+  "puntajes": {
+   "0": 0.16617353897807158,
+   "1": 0.16638981173864895,
+   "2": 0.8756548628150845,
+   "3": 0.1646592546839613,
+   "4": 0.16584459217956968
+  },
+  "suerte": {
+   "0": 0.6232596232596233,
+   "1": 0.4635544635544636,
+   "2": 0.0,
+   "3": 0.6314496314496314,
+   "4": 0.39393939393939403
+  },
+  "rep": 4.2729000000005275,
+  "winner_balances": {
+   "2": 271043.88
+  },
+  "losers": [
+   {
+    "id": 1,
+    "nombre": "Hilarión Mamani Colque",
+    "dia": 364,
+    "ronda": 1,
+    "motivo": "no pagó la cuota del año 1",
+    "balance": -46375.62
+   },
+   {
+    "id": 2,
+    "nombre": "Jheanine Añez Condori",
+    "dia": 364,
+    "ronda": 1,
+    "motivo": "no pagó la cuota del año 1",
+    "balance": -31599.01
+   },
+   {
+    "id": 4,
+    "nombre": "Yotoko Kakita Tokame Flores",
+    "dia": 364,
+    "ronda": 1,
+    "motivo": "no pagó la cuota del año 1",
+    "balance": -72016.15
+   },
+   {
+    "id": 5,
+    "nombre": "Ricardo Kanye Milos West",
+    "dia": 364,
+    "ronda": 1,
+    "motivo": "no pagó la cuota del año 1",
+    "balance": -5554.53
+   }
+  ],
+  "maxima_deuda": 72016.14504255407,
+  "maxima_deuda_quien": "Yotoko Kakita Tokame Flores",
+  "maxima_ganancia": 276358.1642044564,
+  "maxima_ganancia_quien": "Eleuterio Apaza Conde",
+  "cuotas_recaudadas": 75392.93942358952,
+  "meta_cumplida": false,
+  "faltas": 327,
+  "dia_transito": 177,
+  "dificultad": "normal"
+ },
+ "clusters": [
+  0,
+  1,
+  2,
+  0,
+  1
+ ],
+ "rasgos": [
+  "%egoísta",
+  "%altruista",
+  "%filosófica",
+  "%criminal",
+  "agresividad",
+  "ingreso/día",
+  "accidentes/año",
+  "arrestos",
+  "eventos/año",
+  "estrés"
+ ]
+}
