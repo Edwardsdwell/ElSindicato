@@ -31,8 +31,8 @@ function composeViews() {
     <nav class="subnav" aria-label="Secciones de la bitácora"><a href="#bitacora-metodo">Construcción</a><a href="#bitacora-preentreno">Preentrenamiento</a><a href="#bitacora-entrenamiento">Entrenamiento</a><a href="#bitacora-experimentos">Experimentos</a></nav>
     <article class="journal-entry" id="bitacora-metodo"><h2>Cómo se construyó</h2><p>El motor combina agentes tabulares SARSA para cinco minibuseros, un agente Q-learning para Tránsito y un grafo vial de OpenStreetMap centrado en La Paz. El servidor local expone el estado y sirve la consola Canvas.</p><p>El código activo vive en <code>juego/src/dies_irae/</code>: configuración, entorno, ciudad, aprendizaje, análisis y pipeline.</p></article>
     <article class="journal-entry" id="bitacora-preentreno"><h2>Preentrenamiento inicial</h2><p>Genera las políticas de partida: SARSA para los cinco minibuses durante 6.000 días y Q-learning para Tránsito durante 2.000 días, con semilla 0. Al terminar se crean <code>mini1.npy</code> a <code>mini5.npy</code> y <code>transito.npy</code> en <code>modelosML/preentrenados/</code>.</p><p>Desde la carpeta principal ejecuta: <code>python "pre entrenamiento" --dias-minis 6000 --dias-transito 2000 --semilla 0</code>.</p></article>
-    <article class="journal-entry" id="bitacora-entrenamiento"><h2>Entrenamiento posterior</h2><p>Continúa el aprendizaje desde las políticas preentrenadas durante 1.826 días, con semilla 7 y una exploración baja (ε=0,05). Guarda los modelos finales en <code>outputs/entrenamiento/modelos_finales/</code> y el reporte de la corrida en <code>outputs/entrenamiento/</code>.</p><p>Desde la carpeta principal ejecuta: <code>python "modelosML/entrenamiento/ejecutar.py" --dias 1826 --semilla 7</code>. Necesita que el preentrenamiento ya haya creado los modelos iniciales.</p></article>
-    <article class="journal-entry" id="bitacora-experimentos"><h2>Experimentos y corridas</h2><p>Las corridas guardan su configuración y resultados para poder revisar el comportamiento de las políticas.</p><p>Las siguientes corridas guardan sus hashes y configuración en <code>outputs/sindicato/replicabilidad.json</code>.</p><p id="runJournal">Aún no hay una corrida activa con datos que registrar.</p></article>`;
+    <article class="journal-entry" id="bitacora-entrenamiento"><h2>Entrenamiento posterior</h2><p>Continúa el aprendizaje desde las políticas preentrenadas durante 1.826 días, con semilla 7 inicialmente, dos versiones después se ajustó a 42, y una exploración baja (ε=0,05). Guarda los modelos finales en <code>outputs/entrenamiento/modelos_finales/</code> y el reporte de la corrida en <code>outputs/entrenamiento/</code>.</p><p>Desde la carpeta principal ejecuta: <code>python "modelosML/entrenamiento/ejecutar.py" --dias 1826 --semilla 7</code>. Necesita que el preentrenamiento ya haya creado los modelos iniciales.</p></article>
+    <article class="journal-entry" id="bitacora-experimentos"><h2>Experimentos y corridas</h2><p>Cada corrida finalizada conserva su configuración, resultados agregados, métricas por conductor, hashes de reproducibilidad y archivos de análisis. Las corridas en curso muestran aquí su avance y se incorporan al historial al terminar.</p><p id="runJournal">Cargando el estado de la corrida…</p><details class="batch-lab"><summary>Laboratorio de réplicas · avanzado</summary><p>Ejecuta partidas sin animación con políticas preentrenadas congeladas. Cada réplica usa una semilla consecutiva independiente y guarda su configuración, métricas y diario.</p><div class="batch-controls"><label for="batchCount">Cantidad de partidas</label><input id="batchCount" type="number" min="1" max="100" value="10"><button id="batchStart" class="button-start" type="button">Simular réplicas</button><button id="batchCancel" class="button-secondary" type="button" disabled>Cancelar al terminar la actual</button></div><p id="batchStatus" role="status" aria-live="polite">Lote inactivo.</p><progress id="batchProgress" max="100" value="0"></progress><div id="batchSummary" class="batch-summary"></div></details><section class="experiment-history" aria-labelledby="experimentHistoryTitle"><h3 id="experimentHistoryTitle">Historial de corridas del juego <span id="gameCount" class="game-count">0 partidas</span></h3><ol id="experimentHistory" class="training-history"><li class="training-empty">Cargando experimentos guardados…</li></ol></section></article>`;
   logs.querySelectorAll('.asset-slot img').forEach(image => {
     const frame = image.closest('.asset-slot');
     const placeholder = frame.querySelector('.asset-placeholder');
@@ -74,9 +74,142 @@ function formatTrainingDate(value) {
   return Number.isNaN(date.valueOf()) ? escapeHTML(value) : new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+let experimentDriverStats = {};
+let archivedDriverRoster = [];
+let archivedRunAvailable = false;
+const patternLabels = { agresivo: 'Agresivo', pasivo: 'Pasivo', volatil: 'Volátil' };
+function renderPatternStats(patterns = {}) {
+  const root = $('patternResults');
+  if (!root) return;
+  const rows = Object.entries(patternLabels).map(([key, label]) => {
+    const stats = patterns[key] || { victorias: 0, derrotas: 0, participaciones: 0, porcentaje_victorias: 0 };
+    const rate = Number(stats.porcentaje_victorias || 0);
+    return `<article class="pattern-result"><div class="pattern-result-head"><strong>${label}</strong><b>${stats.victorias} V · ${stats.derrotas} D</b></div><div class="pattern-win-track" role="img" aria-label="${label}: ${rate}% de victorias"><i style="width:${Math.max(0, Math.min(100, rate))}%"></i></div><small>${stats.participaciones} participaciones · ${rate.toFixed(1)}% victorias</small></article>`;
+  });
+  root.innerHTML = rows.join('');
+}
+
 function trainingMetric(label, value) {
   return `<div class="training-metric"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></div>`;
 }
+
+function renderExperimentHistory(experiments) {
+  const list = $('experimentHistory');
+  if (!list) return;
+  if (!experiments?.length) {
+    list.innerHTML = '<li class="training-empty">Todavía no hay corridas finalizadas guardadas desde el juego.</li>';
+    return;
+  }
+  list.innerHTML = experiments.map(run => {
+    const m = run.metricas || {};
+    const c = run.configuracion || {};
+    const drivers = (run.conductores || []).map(driver => `${escapeHTML(driver.nombre)}: ${escapeHTML(driver.resultado || driver.estado)}, Bs ${Number(driver.ingreso_total_bs || 0).toLocaleString('es-BO')} de ingreso, ${Number(driver.accidentes || 0)} accidentes, ${Number(driver.faltas || 0)} faltas`).join(' · ');
+    const transitMode = c.modo_transito === 'manual' ? 'manual' : c.modo_transito === 'automatic' ? 'automático' : 'no registrado';
+    const metric = (value, format = item => Number(item).toLocaleString('es-BO')) => value == null ? 'sin registro' : format(value);
+    const summary = [
+      `${Number(run.dias_completados || 0).toLocaleString('es-BO')}/${Number(run.dias_solicitados || 0).toLocaleString('es-BO')} días`,
+      `semilla ${escapeHTML(run.semilla)}`,
+      `Tránsito ${transitMode}${c.dia_activacion_transito == null ? ' · sin despliegue registrado' : ` · despliegue día ${Number(c.dia_activacion_transito).toLocaleString('es-BO')}`}`,
+      `dificultad ${escapeHTML(c.perfil_dificultad?.nombre || c.dificultad || '—')}`,
+    ].join(' · ');
+    const metrics = [
+      `reputación ${metric(m.reputacion_final, value => Number(value).toFixed(2))}`,
+      `ingresos totales Bs ${metric(m.ingreso_total_bs)}`,
+      `${metric(m.faltas_acumuladas)} faltas`,
+      `${metric(m.accidentes)} accidentes`,
+      `${metric(m.arrestos_transito)} arrestos`,
+      `meta colectiva ${m.meta_colectiva_cumplida == null ? 'sin registro' : m.meta_colectiva_cumplida ? 'cumplida' : 'no alcanzada'}`,
+    ].join(' · ');
+    const archivePath = `outputs/sindicato/experimentos/${run.id}/`;
+    const files = (run.archivos || []).map(escapeHTML).join(', ');
+    return `<li class="experiment-record"><span class="history-index">↳</span><span class="experiment-record-copy"><strong>${formatTrainingDate(run.fecha_fin)} · ${escapeHTML(run.id)}</strong><small>${escapeHTML(summary)}</small><small>${escapeHTML(metrics)}</small><small>${drivers || 'Sin desglose por conductor en el registro.'}</small>${run.nota ? `<small>${escapeHTML(run.nota)}</small>` : ''}<small>Archivos de esta corrida: <code>${escapeHTML(archivePath)}</code></small><small>Contenido: ${files || 'Sin archivos detallados.'}</small><small>Modelos ${escapeHTML(run.reproducibilidad?.modelo_sha256 || '—')} · código ${escapeHTML(run.reproducibilidad?.codigo_sha256 || '—')} · mapa ${escapeHTML(run.reproducibilidad?.red_osm_sha256 || '—')}</small></span></li>`;
+  }).join('');
+}
+
+async function loadExperimentHistory() {
+  try {
+    const response = await fetch('/api/experiments', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    experimentDriverStats = data.estadisticas_conductores || {};
+    archivedDriverRoster = data.perfiles || [];
+    archivedRunAvailable = Number(data.total) > 0;
+    const countLabel = $('gameCount');
+    if (countLabel) countLabel.textContent = `${Number(data.total || 0).toLocaleString('es-BO')} ${Number(data.total) === 1 ? 'partida registrada' : 'partidas registradas'}`;
+    renderPatternStats(data.estadisticas_patrones || {});
+    renderExperimentHistory(data.experimentos || []);
+    if (current?.ready) renderDriverPanel(current);
+    else if (data.perfiles?.length) renderDriverPanel({ ready: true, saved: Number(data.total) > 0, history_revision: 0, drivers: data.perfiles });
+  } catch (error) {
+    const list = $('experimentHistory');
+    if (list) list.innerHTML = `<li class="training-empty">No se pudo leer el archivo de experimentos: ${escapeHTML(error.message)}</li>`;
+  }
+}
+
+let lastSavedExperimentState = false;
+function updateExperimentJournal(state) {
+  const line = $('runJournal');
+  if (!line) return;
+  if (state.loading) {
+    line.textContent = `Preparando corrida · semilla ${state.seed} · ${state.target_days} días · ${state.difficulty_name || 'Normal'} · ${state.transit_mode === 'manual' ? 'Tránsito manual' : 'Tránsito automático'}.`;
+  } else if (!state.ready) {
+    line.textContent = state.error || 'Aún no hay una corrida iniciada.';
+  } else {
+    const stateLabel = state.saved ? 'guardada en el historial' : state.ended || state.day >= state.target_days ? 'finalizada; guardando resultados' : state.running ? 'en curso' : 'en pausa';
+    line.textContent = `Corrida ${stateLabel} · semilla ${state.seed} · día ${state.day} de ${state.target_days} · ${state.transit_mode === 'manual' ? 'Tránsito manual' : `Tránsito automático (${state.transit_threshold} faltas)`} · dificultad ${state.difficulty_name || 'Normal'} · reputación ${Number(state.reputation || 0).toFixed(2)} · ${Number(state.faults || 0)} faltas.`;
+  }
+  if (state.saved && !lastSavedExperimentState) void loadExperimentHistory();
+  lastSavedExperimentState = !!state.saved;
+}
+
+void loadExperimentHistory();
+
+let batchPollTimer = null;
+let displayedBatchSummary = null;
+function renderBatch(batch) {
+  const status = $('batchStatus');
+  if (!status) return;
+  const completed = Number(batch.completed || 0), requested = Number(batch.requested || 0);
+  $('batchProgress').max = Math.max(1, requested); $('batchProgress').value = completed;
+  $('batchStart').disabled = !!batch.running;
+  $('batchCancel').disabled = !batch.running || !!batch.cancel_requested;
+  status.textContent = batch.error ? `Lote detenido: ${batch.error}` : batch.running
+    ? `Ejecutando réplica ${completed + 1} de ${requested} · semilla inicial ${batch.seed}. No se muestran los vehículos.`
+    : requested ? `${completed} de ${requested} partidas completadas${batch.cancel_requested ? ' · cancelación solicitada' : ''}.` : 'Lote inactivo.';
+  const summary = batch.summary;
+  if (summary && displayedBatchSummary !== summary.id) {
+    displayedBatchSummary = summary.id;
+    const fmt = value => value == null ? '—' : Number(value).toLocaleString('es-BO', { maximumFractionDigits: 2 });
+    const cards = Object.entries(summary.metricas || {}).map(([key, value]) => `<div class="batch-metric"><span>${escapeHTML(({ reputacion_final:'Reputación', faltas_acumuladas:'Faltas', accidentes:'Accidentes', arrestos_transito:'Arrestos de Tránsito', ingreso_total_bs:'Ingreso total (Bs)' })[key] || key)}</span><b>${fmt(value.media)} ± ${fmt(value.desviacion)}</b></div>`);
+    for (const [key, value] of Object.entries(summary.patrones || {})) cards.push(`<div class="batch-metric"><span>Victorias · ${escapeHTML(patternLabels[key] || key)}</span><b>${fmt(value.media)}% ± ${fmt(value.desviacion)} · ${value.victorias} V / ${value.derrotas} D</b></div>`);
+    $('batchSummary').innerHTML = `<p><strong>${summary.completadas} réplicas analizadas</strong> · ${summary.dias} días por partida · semillas ${summary.semillas?.length ? `${summary.semillas[0]}–${summary.semillas.at(-1)}` : '—'} · ${escapeHTML(summary.dificultad)} · Tránsito ${escapeHTML(summary.modo_transito)}. Desviación estándar entre partidas.</p><div class="batch-metrics">${cards.join('')}</div><small>${escapeHTML(summary.nota)}</small>`;
+    void loadExperimentHistory();
+  }
+  if (batch.running && batchPollTimer == null) batchPollTimer = window.setInterval(pollBatch, 1500);
+  if (!batch.running && batchPollTimer != null) { clearInterval(batchPollTimer); batchPollTimer = null; }
+}
+async function pollBatch() {
+  try { const response = await fetch('/api/batch', { cache:'no-store' }); renderBatch(await response.json()); }
+  catch (error) { $('batchStatus').textContent = `No se pudo leer el lote: ${error.message}`; }
+}
+async function startBatch() {
+  displayedBatchSummary = null;
+  $('batchSummary').innerHTML = '';
+  const count = Math.max(1, Math.min(100, Number($('batchCount').value) || 1));
+  $('batchCount').value = count;
+  const response = await fetch('/api/batch', { method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ count, seed:Number($('seed').value), days:Number($('days').value),
+      transit_mode:$('transitMode').value, difficulty:$('difficulty').value }) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  renderBatch(data); void pollBatch();
+}
+$('batchStart')?.addEventListener('click', () => startBatch().catch(error => { $('batchStatus').textContent = error.message; }));
+$('batchCancel')?.addEventListener('click', async () => {
+  const response = await fetch('/api/batch/cancel', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+  renderBatch(await response.json());
+});
+void pollBatch();
 
 async function loadPretrainingPanel() {
   const status = $('pretrainingStatus');
@@ -266,6 +399,9 @@ function renderEvents(state) {
 }
 
 function renderDriverPanel(state) {
+  if (!state.ready && archivedDriverRoster.length) {
+    state = { ...state, ready: true, saved: archivedRunAvailable, history_revision: 0, drivers: archivedDriverRoster };
+  }
   const drivers = state.drivers || [];
   if (!state.ready || !drivers.length) {
     $('driverDetail').innerHTML = `<div class="driver-empty">${state.loading ? 'Preparando las fichas de las unidades.' : 'Inicia la simulación para consultar a los conductores.'}</div>`;
@@ -279,7 +415,11 @@ function renderDriverPanel(state) {
     const active = Number(tab.dataset.driver) === selectedDriver;
     tab.classList.toggle('active', active); tab.setAttribute('aria-selected', String(active));
   });
-  const driver = drivers.find(item => item.id === selectedDriver);
+  const driver = {
+    ...drivers.find(item => item.id === selectedDriver),
+    outcome_stats: experimentDriverStats[String(selectedDriver)] || { victorias: 0, derrotas: 0, corridas: 0 },
+    run_is_finished: !!state.saved && (drivers.find(item => item.id === selectedDriver)?.has_final_traits ?? true),
+  };
   if ($('driverDetail').dataset.driver !== String(driver.id) || !$('unitImageSelect')?.options.length) renderDriverDetail(driver);
   else renderDriverStats(driver);
   requestHistory(state);
@@ -306,20 +446,25 @@ function requestAnalytics(state) {
 
 function applyControlAvailability(state) {
   const ready = !!state.ready;
-  $('start').disabled = !!state.loading;
-  $('transitMode').disabled = !!state.loading;
+  const batchRunning = !!state.batch_running;
+  $('start').disabled = !!state.loading || batchRunning;
+  $('transitMode').disabled = !!state.loading || batchRunning;
+  $('seed').disabled = !!state.loading || batchRunning;
+  $('days').disabled = !!state.loading || batchRunning;
+  $('difficulty').disabled = !!state.loading || batchRunning;
   for (const id of ['pause', 'resume', 'stepTick', 'stepDay', 'stepMonth']) $(id).disabled = !ready;
-  $('pause').disabled = !ready || !state.running;
-  $('resume').disabled = !ready || state.running || state.ended || state.day >= state.target_days;
-  $('stepTick').disabled = !ready || state.running;
-  $('stepDay').disabled = !ready || state.running;
-  $('stepMonth').disabled = !ready || state.running;
-  $('reset').disabled = !ready || state.ended || state.saved;
-  $('launchTransit').disabled = !ready || state.transit_active || state.ended || state.day >= state.target_days;
+  $('pause').disabled = !ready || !state.running || batchRunning;
+  $('resume').disabled = !ready || state.running || state.ended || state.day >= state.target_days || batchRunning;
+  $('stepTick').disabled = !ready || state.running || batchRunning;
+  $('stepDay').disabled = !ready || state.running || batchRunning;
+  $('stepMonth').disabled = !ready || state.running || batchRunning;
+  $('reset').disabled = !ready || state.ended || state.saved || batchRunning;
+  $('launchTransit').disabled = !ready || state.transit_active || state.ended || state.day >= state.target_days || batchRunning;
 }
 
 function setState(state) {
   current = state;
+  updateExperimentJournal(state);
   syncPortalReadouts(state);
   if (!state.ready) {
     $('overlay').classList.remove('hidden'); $('overlay').classList.toggle('busy', !!state.loading);
@@ -386,7 +531,6 @@ function setState(state) {
   $('transitBar').style.width = state.transit_active ? '100%' : `${thresholdProgress}%`;
   $('modelId').textContent = `Modelos ${state.model_hash?.slice(0, 8) || '—'} · Código ${state.code_hash?.slice(0, 8) || '—'} · Red ${state.street_hash?.slice(0, 8) || '—'}`;
   renderFleet(state); renderEvents(state); applyControlAvailability(state); renderDriverPanel(state); requestAnalytics(state);
-  if (state.saved && state.result) $('runState').textContent = state.result.final;
   updateContextAudio();
 }
 
@@ -544,7 +688,7 @@ function showView(id, updateHash = false) {
   });
   if (updateHash && location.hash !== `#${target}`) history.replaceState(null, '', `#${target}`);
   if (target === 'vista-reglas') loadRules();
-  if (target === 'vista-bitacoras' && current?.ready) $('runJournal').textContent = `Corrida actual · semilla ${current.seed} · día ${current.day} de ${current.target_days} · ${current.transit_mode === 'manual' ? 'Tránsito manual' : 'Tránsito automático'} · dificultad ${current.difficulty_name || 'Normal'}.`;
+  if (target === 'vista-bitacoras' && current) updateExperimentJournal(current);
   if (target === 'vista-juego') { requestAnimationFrame(resizeMap); requestAnimationFrame(animateMap); }
   updateContextAudio();
 }

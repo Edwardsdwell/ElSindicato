@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import hashlib
+import csv
 import json
 import mimetypes
 import os
+import shutil
 import threading
 import time
+from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -77,9 +80,13 @@ class Runner:
         self.ticks_per_second = 8
         self.pending_steps = 0
         self.finished_saved = False
+        self.started_at = None
+        self.started_monotonic = None
         self.map_cache = None
         self.history = {i: [] for i in range(1, len(C.PERFILES) + 1)}
         self.history_revision = 0
+        self.batch_state = {"running": False, "completed": 0, "requested": 0, "cancel_requested": False}
+        self.batch_thread = None
         self.thread = threading.Thread(target=self.loop, daemon=True)
         self.thread.start()
 
@@ -118,6 +125,8 @@ class Runner:
         transit_mode = "automatic" if transit_mode == "automatic" else "manual"
         difficulty = difficulty if difficulty in C.DIFICULTADES else "normal"
         with self.lock:
+            if self.batch_state["running"]:
+                raise RuntimeError("Espera a que termine o cancela el lote de simulaciones antes de iniciar una partida visual.")
             if self.loading:
                 return
             self.loading = True; self.error = None; self.running = False
@@ -125,6 +134,8 @@ class Runner:
             self.transit_mode = transit_mode
             self.difficulty = difficulty
             self.finished_saved = False; self.pending_steps = 0
+            self.started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self.started_monotonic = time.monotonic()
             self.history = {i: [] for i in range(1, len(C.PERFILES) + 1)}
             self.history_revision = 0
         threading.Thread(target=self.initialize, args=(int(seed), transit_mode, difficulty), daemon=True).start()
@@ -137,8 +148,145 @@ class Runner:
         self.start(seed, days, transit_mode, difficulty)
         return True
 
+    def batch_snapshot(self):
+        with self.lock:
+            return dict(self.batch_state)
+
+    def start_batch(self, count, seed, days, transit_mode="automatic", difficulty="normal"):
+        count = max(1, min(100, int(count)))
+        seed, days = int(seed), max(1, min(3650, int(days)))
+        transit_mode = "automatic" if transit_mode == "automatic" else "manual"
+        difficulty = difficulty if difficulty in C.DIFICULTADES else "normal"
+        with self.lock:
+            if self.batch_state["running"] or self.loading or self.running or self.pending_steps:
+                raise RuntimeError("Pausa o finaliza la partida visual antes de iniciar un lote.")
+            self.batch_state = {"running": True, "completed": 0, "requested": count,
+                                "cancel_requested": False, "seed": seed, "days": days,
+                                "error": None, "summary": None, "latest": None}
+        self.batch_thread = threading.Thread(target=self.run_batch,
+            args=(count, seed, days, transit_mode, difficulty), daemon=True)
+        self.batch_thread.start()
+        return self.batch_snapshot()
+
+    def run_batch(self, count, seed, days, transit_mode, difficulty):
+        batch_id = datetime.now(timezone.utc).strftime("lote-%Y%m%dT%H%M%S%fZ")
+        rows = []
+        try:
+            qm, qt, model_hash, code_hash = self.model_data()
+            if GRAPH_CACHE.is_file():
+                city = Ciudad(ox.io.load_graphml(GRAPH_CACHE))
+            else:
+                city = Ciudad()
+                GRAPH_CACHE.parent.mkdir(parents=True, exist_ok=True)
+                ox.io.save_graphml(city.G, GRAPH_CACHE)
+            street_hash = self.hash_street_graph(city.G)
+            for offset in range(count):
+                with self.lock:
+                    if self.batch_state["cancel_requested"]:
+                        break
+                run_seed = seed + offset
+                run_started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                run_started_monotonic = time.monotonic()
+                sim = Simulacion(semilla=run_seed, modo="simulacion", Q_minis=qm,
+                    Q_transito=qt, aprende_minis=False, aprende_transito=False,
+                    eps_minis=0.02, eps_transito=0.0, bitacora=False, ciudad=city,
+                    transito_manual=(transit_mode == "manual"), dificultad=difficulty)
+                sim.correr(days, verbose=False)
+                result = sim.resultado()
+                winner_ids = sorted(int(i) + 1 for i in (result["ganadores"] or []))
+                drivers = []
+                for mini in sim.minis:
+                    base = C.PERSONALIDADES[mini.personalidad]
+                    drivers.append({
+                        "id": mini.idx + 1, "nombre": mini.nombre, "personalidad": mini.personalidad,
+                        "resultado": "victoria" if mini.idx + 1 in winner_ids else "derrota", "estado": mini.estado,
+                        "rasgos_iniciales": {"agresividad": float(base["agresividad"]), "aversion_riesgo": float(base["aversion_riesgo"]), "peso_colectivo": float(base["lam"]), "pesos_recompensa": dict(base["pesos"])},
+                        "rasgos_finales": {"agresividad": float(mini.agresividad), "aversion_riesgo": float(mini.aversion), "peso_colectivo": float(mini.lam), "pesos_recompensa": dict(mini.pesos)},
+                        "ingreso_total_bs": round(float(mini.ingreso), 2), "saldo_bs": round(float(mini.billetera), 2),
+                        "pasajeros": int(mini.pasajeros), "vueltas": int(mini.vueltas), "faltas": int(mini.faltas),
+                        "crimenes": int(mini.crimenes), "accidentes": int(mini.accidentes), "arrestos": int(mini.arrestos),
+                        "incidentes_peatonales": int(mini.incidentes_peaton), "eventos": int(mini.eventos),
+                        "integridad_final": round(float(mini.integridad), 1), "combustible_final": round(float(mini.combustible), 1),
+                        "estres_final": round(float(mini.estres), 1), "deuda_maxima_bs": round(float(mini.deuda_maxima), 2),
+                        "puntaje_meta": round(float(result["puntajes"].get(mini.idx, 0.0)), 4),
+                        "acciones_frecuentes": [{"name": C.ACCIONES[i].nombre, "count": int(mini.conteo[i])}
+                            for i in np.argsort(-mini.conteo)[:3] if mini.conteo[i] > 0],
+                    })
+                metrics = {"reputacion_final": round(float(result["rep"]), 2),
+                    "faltas_acumuladas": int(result["faltas"]),
+                    "cuotas_recaudadas_bs": round(float(sim.cuotas_recaudadas), 2),
+                    "meta_colectiva_cumplida": bool(sim.cuotas_recaudadas >= C.META_SINDICATO_RATIO * len(sim.minis) * C.CUOTA * sim.dificultad["cuota"] * len(C.DIAS_POR_ANO)),
+                    "ganadores": result["ganadores"], "ganadores_id": winner_ids,
+                    "puntajes": result["puntajes"], "arrestos_transito": int(sim.transito.arrestos),
+                    "accidentes": int(sum(m.accidentes for m in sim.minis)),
+                    "incidentes_peatonales": int(sum(m.incidentes_peaton for m in sim.minis)),
+                    "ingreso_total_bs": round(float(sum(m.ingreso for m in sim.minis)), 2),
+                    "minibuses_activos_finales": int(sum(m.estado == "activo" for m in sim.minis))}
+                run_id = f"{batch_id}-rep-{offset + 1:04d}"
+                experiment = {"id": run_id, "tipo": "replica_no_visual", "lote_id": batch_id,
+                    "fecha_inicio": run_started_at, "fecha_fin": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "duracion_segundos": round(time.monotonic() - run_started_monotonic, 3),
+                    "semilla": run_seed, "dias_solicitados": days, "dias_completados": int(sim.dia),
+                    "ticks_completados": int(sim.tick_global), "estado_final": "terminada" if sim.terminado else "horizonte_completado",
+                    "motivo_fin": sim.motivo_fin, "configuracion": {"modo_transito": transit_mode,
+                        "dia_activacion_transito": sim.transito.dia_activacion, "umbral_transito_faltas": C.LIMITE_FALTAS,
+                        "dificultad": difficulty, "perfil_dificultad": dict(C.DIFICULTADES[difficulty]),
+                        "epsilon_minis_final": 0.02, "epsilon_transito_final": 0.0,
+                        "aprendizaje_habilitado": False, "politicas_preentrenadas_congeladas": True},
+                    "metricas": metrics, "conductores": drivers,
+                    "reproducibilidad": {"modelo_sha256": model_hash, "codigo_sha256": code_hash,
+                        "red_osm_sha256": street_hash, "osmnx_version": ox.__version__},
+                    "archivos": ["experimento.json", "diario_global.csv"]}
+                archive_dir = OUT / "experimentos" / run_id
+                archive_dir.mkdir(parents=True, exist_ok=True)
+                (archive_dir / "experimento.json").write_text(json.dumps(experiment, ensure_ascii=False, indent=2), encoding="utf-8")
+                if sim.diario:
+                    with (archive_dir / "diario_global.csv").open("w", newline="", encoding="utf-8-sig") as stream:
+                        writer = csv.DictWriter(stream, fieldnames=list(sim.diario[0])); writer.writeheader(); writer.writerows(sim.diario)
+                history_path = OUT / "experimentos" / "historial.json"
+                try: history = json.loads(history_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError): history = []
+                history.append(experiment)
+                temp = history_path.with_suffix(".tmp")
+                temp.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8"); temp.replace(history_path)
+                rows.append({"id": run_id, "semilla": run_seed, "dias": sim.dia, "metricas": metrics,
+                    "ganadores_id": winner_ids, "personalidades": {profile: sum(1 for d in drivers if d["personalidad"] == profile and d["id"] in winner_ids) for profile in C.PERSONALIDADES}})
+                with self.lock:
+                    self.batch_state["completed"] = len(rows)
+                    self.batch_state["latest"] = {"seed": run_seed, "reputation": metrics["reputacion_final"], "winners": winner_ids}
+            summary = self.summarize_batch(batch_id, rows, count, seed, days, difficulty, transit_mode)
+            with self.lock: self.batch_state["summary"] = summary
+        except Exception as exc:
+            with self.lock: self.batch_state["error"] = f"{type(exc).__name__}: {exc}"
+        finally:
+            with self.lock: self.batch_state["running"] = False
+
+    def summarize_batch(self, batch_id, rows, requested, seed, days, difficulty, transit_mode):
+        def stats(values):
+            if not values:
+                return {"media": None, "desviacion": None}
+            values = np.asarray(values, dtype=float)
+            return {"media": round(float(np.mean(values)), 4), "desviacion": round(float(np.std(values, ddof=1)), 4) if len(values) > 1 else 0.0}
+        patterns = {}
+        for personality in C.PERSONALIDADES:
+            drivers_for_pattern = [index for index, driver in enumerate(C.PERFILES, start=1) if driver["personalidad"] == personality]
+            run_rates = [100 * sum(index in row["ganadores_id"] for index in drivers_for_pattern) / max(1, len(drivers_for_pattern)) for row in rows]
+            patterns[personality] = {**stats(run_rates), "victorias": sum(row["personalidades"].get(personality, 0) for row in rows), "derrotas": sum(sum(1 for driver in C.PERFILES if driver["personalidad"] == personality) - row["personalidades"].get(personality, 0) for row in rows)}
+        metrics = {key: stats([row["metricas"][key] for row in rows]) for key in ("reputacion_final", "faltas_acumuladas", "accidentes", "arrestos_transito", "ingreso_total_bs")}
+        summary = {"id": batch_id, "fecha": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "solicitadas": requested, "completadas": len(rows), "canceladas": max(0, requested-len(rows)),
+            "semillas": [row["semilla"] for row in rows], "dias": days, "dificultad": difficulty,
+            "modo_transito": transit_mode, "metricas": metrics, "patrones": patterns,
+            "nota": "Media y desviación estándar entre réplicas; las políticas preentrenadas permanecen congeladas."}
+        target = OUT / "experimentos" / "lotes" / batch_id
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "resumen.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        return summary
+
     def launch_transit(self):
         with self.lock:
+            if self.batch_state["running"]:
+                return {"error": "No se puede desplegar Tránsito mientras se ejecuta el lote."}, 409
             if self.loading or self.sim is None:
                 return {"error": "Primero despacha la simulación."}, 409
             if self.sim.terminado or self.sim.dia >= self.target_days:
@@ -306,20 +454,260 @@ class Runner:
         if self.finished_saved or not self.sim:
             return
         OUT.mkdir(parents=True, exist_ok=True)
-        analisis.reporte(self.sim, str(OUT))
+        ended_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        experiment_id = datetime.now(timezone.utc).strftime("corrida-%Y%m%dT%H%M%S%fZ")
+        experiments_dir = OUT / "experimentos"
+        archive_dir = experiments_dir / experiment_id
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        result = self.sim.resultado()
+        difficulty_profile = dict(C.DIFICULTADES[self.difficulty])
+        winner_ids = {int(index) + 1 for index in (result["ganadores"] or [])}
+        drivers = [{
+            "id": mini.idx + 1, "nombre": mini.nombre, "personalidad": mini.personalidad,
+            "resultado": "victoria" if mini.idx + 1 in winner_ids else "derrota",
+            "estado": mini.estado,
+            "rasgos_iniciales": {
+                "agresividad": float(C.PERSONALIDADES[mini.personalidad]["agresividad"]),
+                "aversion_riesgo": float(C.PERSONALIDADES[mini.personalidad]["aversion_riesgo"]),
+                "peso_colectivo": float(C.PERSONALIDADES[mini.personalidad]["lam"]),
+                "pesos_recompensa": dict(C.PERSONALIDADES[mini.personalidad]["pesos"]),
+            },
+            "rasgos_finales": {
+                "agresividad": float(mini.agresividad), "aversion_riesgo": float(mini.aversion),
+                "peso_colectivo": float(mini.lam), "pesos_recompensa": dict(mini.pesos),
+            },
+            "ingreso_total_bs": round(float(mini.ingreso), 2),
+            "saldo_bs": round(float(mini.billetera), 2),
+            "pasajeros": int(mini.pasajeros), "vueltas": int(mini.vueltas),
+            "faltas": int(mini.faltas), "crimenes": int(mini.crimenes),
+            "accidentes": int(mini.accidentes), "arrestos": int(mini.arrestos),
+            "incidentes_peatonales": int(mini.incidentes_peaton),
+            "eventos": int(mini.eventos), "integridad_final": round(float(mini.integridad), 1),
+            "combustible_final": round(float(mini.combustible), 1),
+            "estres_final": round(float(mini.estres), 1),
+            "deuda_maxima_bs": round(float(mini.deuda_maxima), 2),
+            "puntaje_meta": round(float(result["puntajes"].get(mini.idx, 0.0)), 4),
+            "acciones_frecuentes": [
+                {"name": C.ACCIONES[index].nombre, "count": int(mini.conteo[index])}
+                for index in np.argsort(-mini.conteo)[:3] if mini.conteo[index] > 0
+            ],
+        } for mini in self.sim.minis]
+        summary = {
+            "reputacion_final": round(float(result["rep"]), 2),
+            "faltas_acumuladas": int(result["faltas"]),
+            "cuotas_recaudadas_bs": round(float(result["cuotas_recaudadas"]), 2),
+            "meta_colectiva_cumplida": bool(result["meta_cumplida"]),
+            "ganadores": result["ganadores"],
+            "ganadores_id": sorted(winner_ids),
+            "puntajes": result["puntajes"],
+            "arrestos_transito": int(self.sim.transito.arrestos),
+            "accidentes": int(sum(mini.accidentes for mini in self.sim.minis)),
+            "incidentes_peatonales": int(sum(mini.incidentes_peaton for mini in self.sim.minis)),
+            "ingreso_total_bs": round(float(sum(mini.ingreso for mini in self.sim.minis)), 2),
+            "minibuses_activos_finales": int(sum(mini.estado == "activo" for mini in self.sim.minis)),
+        }
+        # Preserve a full, independent report for every completed in-game run.
+        analisis.reporte(self.sim, str(archive_dir))
         for i, mini in enumerate(self.sim.minis, 1):
-            np.save(OUT / f"mini{i}_final.npy", mini.cerebro.Q)
-        np.save(OUT / "transito_final.npy", self.sim.transito.cerebro.Q)
-        info = {"semilla": self.seed, "dias_completados": self.sim.dia,
+            np.save(archive_dir / f"mini{i}_final.npy", mini.cerebro.Q)
+        np.save(archive_dir / "transito_final.npy", self.sim.transito.cerebro.Q)
+        experiment = {
+            "id": experiment_id, "fecha_inicio": self.started_at, "fecha_fin": ended_at,
+            "duracion_segundos": round(max(0.0, time.monotonic() - (self.started_monotonic or time.monotonic())), 2),
+            "semilla": self.seed, "dias_solicitados": self.target_days,
+            "dias_completados": int(self.sim.dia), "ticks_completados": int(self.sim.tick_global),
+            "estado_final": "terminada" if self.sim.terminado else "horizonte_completado",
+            "motivo_fin": self.sim.motivo_fin,
+            "configuracion": {
+                "modo_transito": self.transit_mode,
+                "dia_activacion_transito": self.sim.transito.dia_activacion,
+                "umbral_transito_faltas": C.LIMITE_FALTAS,
+                "dificultad": self.difficulty,
+                "perfil_dificultad": difficulty_profile,
+                "epsilon_minis_final": float(self.sim.eps_m),
+                "epsilon_transito_final": float(self.sim.eps_t),
+            },
+            "metricas": summary, "conductores": drivers,
+            "reproducibilidad": {
+                "modelo_sha256": self.model_hash, "codigo_sha256": self.code_hash,
+                "red_osm_sha256": self.street_hash, "osmnx_version": ox.__version__,
+            },
+            "archivos": sorted([path.name for path in archive_dir.iterdir()] + ["experimento.json"]),
+        }
+        (archive_dir / "experimento.json").write_text(json.dumps(experiment, ensure_ascii=False, indent=2), encoding="utf-8")
+        archive_path = experiments_dir / "historial.json"
+        try:
+            archive = json.loads(archive_path.read_text(encoding="utf-8"))
+            if not isinstance(archive, list): archive = []
+        except (OSError, json.JSONDecodeError):
+            archive = []
+        archive.append(experiment)
+        temporary_path = archive_path.with_suffix(".tmp")
+        temporary_path.write_text(json.dumps(archive, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary_path.replace(archive_path)
+
+        # Mirror the archived artifacts as latest-run exports for existing scripts.
+        for path in archive_dir.iterdir():
+            if path.is_file() and path.name != "experimento.json":
+                shutil.copy2(path, OUT / path.name)
+        info = {"id": experiment_id, "semilla": self.seed, "dias_completados": self.sim.dia,
                 "modelo_sha256": self.model_hash, "codigo_sha256": self.code_hash,
                 "red_osm_sha256":self.street_hash,"osmnx_version":ox.__version__,
                 "modo_transito": self.transit_mode,
                 "dificultad": self.difficulty,
                 "dia_lanzamiento_transito": self.sim.transito.dia_activacion,
                 "epsilon_minis": self.sim.eps_m,
-                "epsilon_transito": self.sim.eps_t, "resultado": self.sim.resultado(), "version": 1}
+                "epsilon_transito": self.sim.eps_t, "resultado": result,
+                "archivo_experimento": (archive_dir / "experimento.json").relative_to(ROOT).as_posix(), "version": 2}
         (OUT / "replicabilidad.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
         self.finished_saved = True
+
+    def experiment_snapshot(self):
+        archive_path = OUT / "experimentos" / "historial.json"
+        try:
+            experiments = json.loads(archive_path.read_text(encoding="utf-8"))
+            if not isinstance(experiments, list): experiments = []
+        except (OSError, json.JSONDecodeError):
+            experiments = []
+        if not experiments:
+            # Preserve the latest pre-archive run as a clearly marked partial record.
+            try:
+                legacy = json.loads((OUT / "replicabilidad.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                legacy = None
+            if isinstance(legacy, dict):
+                archived_experiment = None
+                experiment_file = legacy.get("archivo_experimento")
+                if experiment_file:
+                    try:
+                        archived_experiment = json.loads((ROOT / experiment_file).read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError):
+                        archived_experiment = None
+                if not isinstance(archived_experiment, dict):
+                    legacy_id = f"registro-anterior-semilla-{legacy.get('semilla', 'na')}-dias-{legacy.get('dias_completados', 'na')}"
+                    legacy_dir = OUT / "experimentos" / legacy_id
+                    legacy_dir.mkdir(parents=True, exist_ok=True)
+                    report_files = {"reporte.md", "resultado.json", "diario_global.csv", "bitacora_global.csv", "bitacora_transito.csv", "panel.png", "mapa.png"}
+                    for path in OUT.iterdir():
+                        if path.is_file() and (path.name in report_files or path.name.startswith("bitacora_mini") or path.name.endswith("_final.npy")):
+                            shutil.copy2(path, legacy_dir / path.name)
+                    old_result = legacy.get("resultado") or {}
+                    legacy_metrics = {
+                        "reputacion_final": old_result.get("rep"),
+                        "faltas_acumuladas": old_result.get("faltas"),
+                        "cuotas_recaudadas_bs": old_result.get("cuotas_recaudadas"),
+                        "meta_colectiva_cumplida": old_result.get("meta_cumplida"),
+                        "ganadores": old_result.get("ganadores"),
+                        "puntajes": old_result.get("puntajes"),
+                        "arrestos_transito": None,
+                        "nota": "Registro anterior incompleto: no conserva el desglose por conductor ni todos los agregados de la corrida.",
+                    }
+                    legacy_experiment = {
+                        "id": legacy_id, "fecha_inicio": None, "fecha_fin": None,
+                        "semilla": legacy.get("semilla"), "dias_solicitados": legacy.get("dias_completados"),
+                        "dias_completados": legacy.get("dias_completados"), "ticks_completados": None,
+                        "estado_final": "registro_anterior_parcial", "motivo_fin": None,
+                        "configuracion": {
+                            "modo_transito": legacy.get("modo_transito", "no registrada"),
+                            "dia_activacion_transito": legacy.get("dia_lanzamiento_transito"),
+                            "dificultad": legacy.get("dificultad", "no registrada"),
+                            "perfil_dificultad": {"nombre": legacy.get("dificultad", "No registrada")},
+                        },
+                        "metricas": legacy_metrics, "conductores": [],
+                        "reproducibilidad": {
+                            "modelo_sha256": legacy.get("modelo_sha256"),
+                            "codigo_sha256": legacy.get("codigo_sha256"),
+                            "red_osm_sha256": legacy.get("red_osm_sha256"),
+                            "osmnx_version": legacy.get("osmnx_version"),
+                        },
+                        "archivos": sorted([path.name for path in legacy_dir.iterdir()] + ["experimento.json"]),
+                        "nota": "Migrado desde replicabilidad.json; la fecha, la dificultad y el detalle por conductor no estaban guardados.",
+                    }
+                    (legacy_dir / "experimento.json").write_text(json.dumps(legacy_experiment, ensure_ascii=False, indent=2), encoding="utf-8")
+                    archived_experiment = legacy_experiment
+                experiments = [archived_experiment]
+                archive_path.parent.mkdir(parents=True, exist_ok=True)
+                archive_path.write_text(json.dumps(experiments, ensure_ascii=False, indent=2), encoding="utf-8")
+        driver_stats = {
+            str(index + 1): {"personalidad": profile["personalidad"], "victorias": 0, "derrotas": 0, "corridas": 0}
+            for index, profile in enumerate(C.PERFILES)
+        }
+        pattern_stats = {
+            name: {"victorias": 0, "derrotas": 0, "participaciones": 0}
+            for name in C.PERSONALIDADES
+        }
+        for run in experiments:
+            metrics = run.get("metricas") or {}
+            if isinstance(metrics.get("ganadores_id"), list):
+                winners = {int(driver_id) for driver_id in metrics["ganadores_id"]}
+            elif isinstance(metrics.get("ganadores"), list):
+                # Historical result.ganadores values are zero-based mini indexes.
+                winners = {int(index) + 1 for index in metrics["ganadores"]}
+            elif run.get("estado_final") == "registro_anterior_parcial":
+                continue
+            else:
+                winners = set()
+            for driver_id, profile in enumerate(C.PERFILES, start=1):
+                won = driver_id in winners
+                person = driver_stats[str(driver_id)]
+                pattern = pattern_stats[profile["personalidad"]]
+                person["corridas"] += 1
+                pattern["participaciones"] += 1
+                if won:
+                    person["victorias"] += 1
+                    pattern["victorias"] += 1
+                else:
+                    person["derrotas"] += 1
+                    pattern["derrotas"] += 1
+        for item in driver_stats.values():
+            item["porcentaje_victorias"] = round(100 * item["victorias"] / max(1, item["corridas"]), 1)
+        for item in pattern_stats.values():
+            item["porcentaje_victorias"] = round(100 * item["victorias"] / max(1, item["participaciones"]), 1)
+        latest_drivers = {
+            int(driver.get("id")): driver
+            for driver in ((experiments[-1].get("conductores") or []) if experiments else [])
+        }
+        roster = []
+        for index, profile in enumerate(C.PERFILES, start=1):
+            personality = profile["personalidad"]
+            base = C.PERSONALIDADES[personality]
+            recorded = latest_drivers.get(index, {})
+            initial_es = recorded.get("rasgos_iniciales") or {
+                "agresividad": base["agresividad"], "aversion_riesgo": base["aversion_riesgo"],
+                "peso_colectivo": base["lam"], "pesos_recompensa": base["pesos"],
+            }
+            final_es = recorded.get("rasgos_finales") or initial_es
+            to_ui_traits = lambda values: {
+                "aggression": float(values["agresividad"]),
+                "risk_aversion": float(values["aversion_riesgo"]),
+                "collective_weight": float(values["peso_colectivo"]),
+                "reward_weights": {key: float(value) for key, value in values["pesos_recompensa"].items()},
+            }
+            roster.append({
+                "id": index, "name": profile["nombre"], "model": profile["modelo"].strip(),
+                "personality": personality, "family": profile["tipo_familia"],
+                "family_cost": profile["familia"], "standard_speed": profile["v_estandar"],
+                "max_speed": profile["v_maxima"], "status": recorded.get("estado", "Sin corridas"),
+                "aggression": float(final_es["agresividad"]),
+                "risk_aversion": float(final_es["aversion_riesgo"]),
+                "initial_traits": to_ui_traits(initial_es), "final_traits": to_ui_traits(final_es),
+                "has_final_traits": bool(recorded.get("rasgos_finales")),
+                "outcome_stats": driver_stats[str(index)],
+                "top_actions": recorded.get("acciones_frecuentes", []),
+                "money": recorded.get("saldo_bs", 3000), "maximum_debt": recorded.get("deuda_maxima_bs", 0),
+                "maximum_gain": 0, "income": recorded.get("ingreso_total_bs", 0),
+                "passengers": recorded.get("pasajeros", 0), "laps": recorded.get("vueltas", 0),
+                "fuel": recorded.get("combustible_final", 80), "integrity": recorded.get("integridad_final", 100),
+                "stress": recorded.get("estres_final", 20), "faults": recorded.get("faltas", 0),
+                "arrests": recorded.get("arrestos", 0), "accidents": recorded.get("accidentes", 0),
+                "pedestrian_incidents": recorded.get("incidentes_peatonales", 0),
+            })
+        return {
+            "experimentos": list(reversed(experiments)), "total": len(experiments),
+            "criterio_resultado": "Victoria para cada conductor incluido en el resultado como ganador (los empates cuentan como victoria); derrota para los demás.",
+            "estadisticas_conductores": driver_stats, "estadisticas_patrones": pattern_stats,
+            "perfiles": roster,
+        }
 
     def map_snapshot(self):
         with self.lock:
@@ -362,7 +750,11 @@ class Runner:
         with self.lock:
             s = self.sim
             if not s:
-                return {"loading": self.loading, "error": self.error, "ready": False}
+                return {"loading": self.loading, "error": self.error, "ready": False,
+                        "seed": self.seed, "target_days": self.target_days,
+                        "transit_mode": self.transit_mode, "difficulty": self.difficulty,
+                        "difficulty_name": C.DIFICULTADES[self.difficulty]["nombre"],
+                        "batch_running": self.batch_state["running"]}
             city = s.ciudad
             nodes = list(dict.fromkeys([seg["a"] for seg in city.segmentos] + [city.segmentos[-1]["b"]]))
             route = [{"name": n, "x": city.xy[n][0], "y": city.xy[n][1]} for n in nodes]
@@ -373,6 +765,7 @@ class Runner:
                     ((int(count), C.ACCIONES[i].nombre) for i, count in enumerate(m.conteo) if count > 0),
                     reverse=True,
                 )[:3]
+                initial_traits = C.PERSONALIDADES[m.personalidad]
                 drivers.append({
                     "id": m.idx + 1,
                     "name": m.nombre,
@@ -384,6 +777,17 @@ class Runner:
                     "max_speed": m.v_max,
                     "aggression": round(float(m.agresividad), 2),
                     "risk_aversion": round(float(m.aversion), 2),
+                    "initial_traits": {
+                        "aggression": float(initial_traits["agresividad"]),
+                        "risk_aversion": float(initial_traits["aversion_riesgo"]),
+                        "collective_weight": float(initial_traits["lam"]),
+                        "reward_weights": {key: float(value) for key, value in initial_traits["pesos"].items()},
+                    },
+                    "final_traits": {
+                        "aggression": float(m.agresividad), "risk_aversion": float(m.aversion),
+                        "collective_weight": float(m.lam),
+                        "reward_weights": {key: float(value) for key, value in m.pesos.items()},
+                    },
                     "status": m.estado,
                     "money": round(m.billetera),
                     "maximum_debt": round(m.deuda_maxima, 2),
@@ -429,7 +833,7 @@ class Runner:
             traffic_cars=[]
             for car_id,(pos,_velocity) in enumerate(s.visual_traffic_cars):
                 px,py=city.xy_en_posicion(pos); traffic_cars.append({"id":car_id,"x":px,"y":py})
-            return {"ready":True,"loading":False,"running":self.running,"seed":self.seed,
+            return {"ready":True,"loading":False,"running":self.running,"batch_running":self.batch_state["running"],"seed":self.seed,
                 "day":s.dia,"target_days":self.target_days,"tick":s.tick_global,"tick_in_day":s.tick_global%C.TICKS,
                 "ticks_per_second":self.ticks_per_second,"reputation":round(s.rep,2),"faults":s.faltas,
                 "transit_mode":self.transit_mode,"transit_threshold":C.LIMITE_FALTAS,
@@ -608,6 +1012,12 @@ class Handler(SimpleHTTPRequestHandler):
         if request_path == "/api/pretraining":
             self.respond(pretraining_snapshot())
             return
+        if request_path == "/api/experiments":
+            self.respond(RUNNER.experiment_snapshot())
+            return
+        if request_path == "/api/batch":
+            self.respond(RUNNER.batch_snapshot())
+            return
         if urlparse(self.path).path=="/api/rules":
             self.respond({"ticks_per_day": C.TICKS, "hours_per_tick": C.HORAS_POR_TICK,
                           "fare_bs": C.TARIFA, "family_cost_multiplier": 1.5,
@@ -639,7 +1049,13 @@ class Handler(SimpleHTTPRequestHandler):
             size=int(self.headers.get("Content-Length","0")); data=json.loads(self.rfile.read(size) or b"{}")
             path=urlparse(self.path).path
             if path=="/api/start":
-                RUNNER.start(data.get("seed",7),data.get("days",1826),data.get("transit_mode","automatic"),data.get("difficulty","normal"))
+                RUNNER.start(data.get("seed",42),data.get("days",1826),data.get("transit_mode","automatic"),data.get("difficulty","normal"))
+            elif path=="/api/batch":
+                self.respond(RUNNER.start_batch(data.get("count",10), data.get("seed",42), data.get("days",1826), data.get("transit_mode","automatic"), data.get("difficulty","normal"))); return
+            elif path=="/api/batch/cancel":
+                with RUNNER.lock:
+                    if RUNNER.batch_state["running"]: RUNNER.batch_state["cancel_requested"] = True
+                self.respond(RUNNER.batch_snapshot()); return
             elif path=="/api/reset":
                 if not RUNNER.reset():
                     self.respond({"error":"No se puede reiniciar una simulación inexistente, cargando o ya guardada."},409); return
@@ -648,6 +1064,8 @@ class Handler(SimpleHTTPRequestHandler):
                 self.respond(result,status); return
             elif path=="/api/control":
                 with RUNNER.lock:
+                    if RUNNER.batch_state["running"]:
+                        self.respond({"error":"Los controles están bloqueados mientras se ejecuta el lote."},409); return
                     action=data.get("action")
                     if action=="pause": RUNNER.running=False
                     elif action=="resume": RUNNER.running=True

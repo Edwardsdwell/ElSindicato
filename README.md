@@ -31,7 +31,7 @@ Genera las políticas iniciales SARSA y Q-learning con:
 Continúa el aprendizaje desde las políticas preentrenadas con:
 
 ```powershell
-.\.venv\Scripts\python.exe modelosML\entrenamiento\ejecutar.py --dias 1826 --semilla 7
+.\.venv\Scripts\python.exe modelosML\entrenamiento\ejecutar.py --dias 1826 --semilla 42
 ```
 
 Los modelos iniciales y su resumen de evaluación se guardan en `modelosML/preentrenados/`; las corridas interactivas se guardan en `outputs/sindicato/`.

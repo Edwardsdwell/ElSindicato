@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=20261127-game-glass-v10">
-  <link rel="stylesheet" href="/design.css?v=20261127-select-contrast-v14">
+  <link rel="stylesheet" href="/design.css?v=20261128-batch-lab-v18">
 </head>
 <body class="portal-pending">
   <a class="skip-link" href="#top">Saltar al contenido</a>
@@ -73,7 +73,7 @@
         <p>Cinco minibuses y Tránsito aprenden sobre el corredor Villa Fátima–Cotahuma.</p>
       </div>
       <div class="run-controls glass-panel">
-        <label>Semilla <input id="seed" type="number" min="0" value="7"></label>
+        <label>Semilla <input id="seed" type="number" min="0" value="42"></label>
         <label>Duración <select id="days"><option value="913">2,5 años · 913 días</option><option value="1826">5 años · 1.826 días</option><option value="365">1 año · 365 días</option><option value="30">30 días</option></select></label>
         <label>Tránsito <select id="transitMode" title="Se aplica al próximo despacho"><option value="automatic" selected>Automático · 120 faltas</option><option value="manual">Manual · a pedido</option></select></label>
         <label>Dificultad <select id="difficulty" title="Ajusta cuotas, combustible y desgaste para esta corrida"><option value="facil">Fácil · menores gastos</option><option value="normal" selected>Normal · economía base</option><option value="dificil">Difícil · mayores gastos</option></select></label>
@@ -140,6 +140,7 @@
 
     <section id="driversView" class="drivers-section">
       <header class="section-heading"><div><h2>Flota y conductores</h2></div><p>Consulta el perfil de cada conductor y cambia la imagen de su unidad.</p></header>
+      <section class="pattern-scoreboard glass-panel" aria-labelledby="patternScoreTitle"><header><h3 id="patternScoreTitle">Victorias y derrotas por patrón</h3><p>Victoria según el resultado individual de cada corrida; los empates entre ganadores cuentan como victoria. Comparación descriptiva: cada patrón está asociado a perfiles con vehículos y gastos familiares distintos.</p></header><div id="patternResults" class="pattern-results"><p class="driver-empty">Sin corridas registradas.</p></div></section>
       <div class="drivers-grid">
         <aside class="driver-selector glass-panel"><div class="selector-title"><span class="kicker">Cinco historias</span><span>Seleccionar</span></div><div id="driverTabs" class="driver-tabs" role="tablist" aria-label="Seleccionar conductor"></div></aside>
         <article class="driver-detail glass-panel" id="driverDetail" aria-live="polite">
@@ -200,7 +201,7 @@
     </form>
   </dialog>
   <span id="audioStatusAnchor" class="visually-hidden" aria-hidden="true"></span><p id="audioStatus" class="audio-feedback visually-hidden" role="status" aria-live="polite"></p>
-  <script type="module" src="/app.js?v=20261127-difficulty-routing-v13"></script>
+  <script type="module" src="/app.js?v=20261128-batch-lab-v18"></script>
 </body>
 </html>
 

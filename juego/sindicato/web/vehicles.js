@@ -73,6 +73,7 @@ export function renderDriverDetail(driver) {
       <div class="driver-art-empty"><span>Retrato del conductor</span><small>Imagen por añadir</small></div>
     </figure>
   </div><div id="driverSpecs" class="driver-specs"></div>
+  <section id="driverTraitComparison" class="driver-trait-comparison"></section>
   <div class="driver-actions"><span>Decisiones más frecuentes durante el servicio</span><div id="driverActions"></div></div>
   <div class="driver-stats" id="driverStats"></div>`;
   $('driverDetail').dataset.driver = driver.id;
@@ -89,6 +90,17 @@ export function renderDriverDetail(driver) {
 
 export function renderDriverStats(driver) {
   if (!driver || !$('driverStats')) return;
+  const initial = driver.initial_traits || {};
+  const final = driver.final_traits || {};
+  const weightLabels = { neutro: 'Neutro', egoista: 'Egoísta', altruista: 'Altruista', filosofica: 'Filosófica', criminal: 'Delictiva' };
+  const traitRows = [
+    ['Agresividad', initial.aggression, final.aggression],
+    ['Aversión al riesgo', initial.risk_aversion, final.risk_aversion],
+    ['Peso colectivo (λ)', initial.collective_weight, final.collective_weight],
+    ...Object.entries(weightLabels).map(([key, label]) => [`Peso ${label.toLowerCase()}`, initial.reward_weights?.[key], final.reward_weights?.[key]]),
+  ];
+  const number = value => value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toFixed(2);
+  $('driverTraitComparison').innerHTML = `<header><h4>Rasgos iniciales y ${driver.run_is_finished ? 'finales' : 'actuales'}</h4><p>Los valores reflejan los parámetros del patrón. En el perfil volátil, los pesos de recompensa cambian diariamente; aquí se muestra su último valor.</p></header><div class="trait-table-wrap"><table class="trait-table"><thead><tr><th>Rasgo</th><th>Inicial</th><th>${driver.run_is_finished ? 'Final' : 'Actual'}</th></tr></thead><tbody>${traitRows.map(([label, start, end]) => `<tr><th scope="row">${label}</th><td>${number(start)}</td><td>${number(end)}</td></tr>`).join('')}</tbody></table></div>`;
   const specs = [
     ['Velocidad habitual', `${driver.standard_speed} km/h`], ['Velocidad máxima', `${driver.max_speed} km/h`],
     ['Gasto familiar', `Bs ${driver.family_cost}/día`], ['Agresividad', `${Math.round(driver.aggression * 100)}%`],
@@ -103,6 +115,8 @@ export function renderDriverStats(driver) {
     ['Vueltas', Number(driver.laps).toLocaleString('es-BO')], ['Integridad', `${driver.integrity}%`], ['Combustible', `${driver.fuel} L`],
     ['Faltas', driver.faults], ['Arrestos', driver.arrests], ['Accidentes', driver.accidents],
     ['Incidentes peatonales', driver.pedestrian_incidents], ['Estrés', `${driver.stress} / 100`], ['Saldo', `Bs ${Number(driver.money).toLocaleString('es-BO')}`],
+    ['Victorias archivadas', driver.outcome_stats?.victorias ?? 0], ['Derrotas archivadas', driver.outcome_stats?.derrotas ?? 0],
+    ['Corridas con resultado', driver.outcome_stats?.corridas ?? 0],
   ];
   $('driverStats').innerHTML = stats.map(([label, value]) => `<div class="driver-stat"><span>${label}</span><b>${value}</b></div>`).join('');
   $('driverIndex').textContent = `Conductor ${driver.id} · ${status(driver.status)}`;
