@@ -42,3 +42,15 @@ Los modelos iniciales y su resumen de evaluación se guardan en `modelosML/preen
 - Arquitectura: `docs/arquitectura/estructura.md`.
 - Borrador de diseño original conservado del repositorio: `docs/concepto-original.md`.
 
+## Evaluación reproducible
+
+Consulta [REPRODUCIR.md](REPRODUCIR.md) para instalar las dependencias y ejecutar
+el lote de 30 semillas por política. Los baselines disponibles son acción
+aleatoria válida, heurística conservadora y política económica fija; las cuatro
+políticas se evalúan con tablas congeladas. `experimentos/estadistica.py`
+calcula resúmenes descriptivos y diferencias pareadas con bootstrap al 95%.
+Los resultados versionados están en `resultados/`.
+
+El grafo vial se basa en OpenStreetMap (© colaboradores de OpenStreetMap),
+disponible bajo licencia ODbL.
+
