@@ -83,9 +83,10 @@ def multa_transito(sim, info, objetivo):
 class Simulacion:
     def __init__(self, semilla=0, modo="simulacion", Q_minis=None, Q_transito=None, aprende_minis=True,
                  aprende_transito=True, eps_minis=0.05, eps_transito=0.05, bitacora=True, ciudad=None,
-                 transito_manual=False, dificultad="normal"):
+                 transito_manual=False, dificultad="normal", politica="preentrenada"):
         self.rng = np.random.default_rng(semilla); self.modo = modo; self.ciudad = ciudad or Ciudad()
         self.aprende_m, self.aprende_t, self.eps_m, self.eps_t, self.registrar = aprende_minis, aprende_transito, eps_minis, eps_transito, bitacora
+        self.politica = politica
         self.minis = []
         for i, p in enumerate(C.PERFILES):
             cerebro = AgenteTabular(N_ESTADOS_MINI, N_ACC, "sarsa", self.rng, C.ALFA, C.GAMMA)
@@ -240,7 +241,11 @@ class Simulacion:
             m.trafico_ultimo = trafico_m
             s = self._estado(m, t, trafico_m, perseguido); validas = self._validas(m, perseguido)
             explorables = [x for x in validas if x not in ACC_LETALES] if self.modo == "simulacion" else validas
-            a = m.cerebro.elegir(s, validas, self.eps_m, explorables)
+            if self.politica == "preentrenada":
+                a = m.cerebro.elegir(s, validas, self.eps_m, explorables)
+            else:
+                from .baselines import acciones_seguras, elegir_accion
+                a = elegir_accion(self.politica, m, acciones_seguras(validas, self.modo), self.rng)
             if m.pendiente is not None and self.aprende_m:
                 ps, pa, pr = m.pendiente; m.cerebro.actualizar_sarsa(ps, pa, pr, s, a)
             acc = ACC[a]; m.conteo[a] += 1; m.ticks_trabajo += 1; m.ticks_anio += 1
