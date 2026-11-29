@@ -1076,24 +1076,32 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as exc: self.respond({"error":str(exc)},400)
 
 
-def create_server(preferred_port=8765):
-    server = None
+def create_server(preferred_port=None, host=None):
+    # Render asigna el puerto y exige que el proceso escuche en todas las interfaces.
+    # En ejecución local se conserva el puerto 8765 y el acceso solo desde localhost.
+    render_port = os.environ.get("PORT")
+    if preferred_port is None:
+        preferred_port = render_port or os.environ.get("DIES_IRAE_PORT", "8765")
+    if host is None:
+        host = "0.0.0.0" if render_port else "127.0.0.1"
+
     preferred_port = max(1024, min(65535, int(preferred_port)))
-    for port in range(preferred_port, min(preferred_port + 21, 65536)):
+    ports = (preferred_port,) if render_port else range(preferred_port, min(preferred_port + 21, 65536))
+    server = None
+    for port in ports:
         try:
-            # La interfaz es local; no publicar el servidor en otras interfaces de red.
-            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            server = ThreadingHTTPServer((host, port), Handler)
             break
         except OSError as exc:
-            if exc.errno not in (48, 98, 10048):
+            if render_port or exc.errno not in (48, 98, 10048):
                 raise
     if server is None:
-        raise OSError("No hay puertos libres entre 8765 y 8785 para iniciar el juego.")
+        raise OSError(f"No hay puertos libres entre {preferred_port} y {preferred_port + 20} para iniciar el juego.")
     url = f"http://127.0.0.1:{server.server_port}"
-    print(f"Servidor local activo en {url}", flush=True)
+    print(f"Servidor activo en {url} (escuchando en {host})", flush=True)
     if server.server_port != preferred_port:
         print(f"El puerto {preferred_port} ya estaba ocupado; usa la dirección indicada arriba.", flush=True)
-    print("Mantén abierta esta ventana mientras juegas. Ctrl+C detiene el servidor.", flush=True)
+    print("Ctrl+C detiene el servidor.", flush=True)
     return server, url
 
 

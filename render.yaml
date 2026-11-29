@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: dies-irae
+    runtime: python
+    plan: free
+    region: ohio
+    buildCommand: pip install -r requirements.txt
+    startCommand: python juego/sindicato/server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.2
