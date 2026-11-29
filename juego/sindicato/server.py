@@ -860,12 +860,33 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(WEB), **kwargs)
 
     def log_message(self, fmt, *args):
-        print(f"HTTP {self.client_address[0]} · {fmt % args}", flush=True)
+        # No registrar IP ni query strings en los logs de la aplicación.
+        status = args[1] if len(args) > 1 else "?"
+        safe_path = urlparse(self.path).path
+        print(f"HTTP {status} {self.command} {safe_path}", flush=True)
 
     def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         if getattr(self, "no_cache_static", False):
             self.send_header("Cache-Control", "no-cache, must-revalidate")
         super().end_headers()
+
+    def send_error(self, code, message=None, explain=None):
+        if code != 404:
+            return super().send_error(code, message, explain)
+        try:
+            body = (WEB / "404.html").read_bytes()
+        except OSError:
+            return super().send_error(code, message, explain)
+        self.send_response(404, "Not Found")
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def respond(self, data, status=200):
         raw=json.dumps(data,ensure_ascii=False).encode()
@@ -1040,6 +1061,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.respond(RUNNER.history_snapshot(driver_id)); return
         if urlparse(self.path).path=="/api/analytics":
             self.respond(RUNNER.analytics_snapshot()); return
+        if request_path.startswith("/api/"):
+            self.respond({"error": "endpoint desconocido"}, 404)
+            return
         if urlparse(self.path).path=="/": self.path="/index.html"
         self.no_cache_static = True
         super().do_GET()
