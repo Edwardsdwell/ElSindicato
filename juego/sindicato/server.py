@@ -29,6 +29,7 @@ from dies_irae.ciudad import Ciudad, NODOS, PARADAS
 MODELS = Path(os.environ.get("MODELOS_DIR", str(ROOT / "modelosML" / "preentrenados")))
 OUT = ROOT / "outputs" / "sindicato"
 GRAPH_CACHE = ROOT / ".cache" / "maps" / "la_paz_drive.graphml"
+BUNDLED_GRAPH = Path(__file__).resolve().parent / "data" / "la_paz_drive.graphml.gz"
 
 
 def pretraining_snapshot():
@@ -77,7 +78,8 @@ class Runner:
         self.target_days = 1826
         self.transit_mode = "automatic"
         self.difficulty = "normal"
-        self.ticks_per_second = 8
+        self.ticks_per_second = 30
+        self.city = None
         self.pending_steps = 0
         self.finished_saved = False
         self.started_at = None
@@ -107,6 +109,19 @@ class Runner:
         for source in [APP/"src"/"dies_irae"/name for name in ("config.py", "entorno.py", "ciudad.py", "aprendizaje.py", "analisis.py")] + [Path(__file__)]:
             code_digest.update(source.name.encode()); code_digest.update(source.read_bytes())
         return q[:5], q[5], digest.hexdigest(), code_digest.hexdigest()
+
+    def get_city(self):
+        """Reutiliza el grafo empaquetado para evitar descargas de Overpass al iniciar."""
+        if self.city is None:
+            with self.lock:
+                if self.city is None:
+                    graph_file = BUNDLED_GRAPH if BUNDLED_GRAPH.is_file() else GRAPH_CACHE
+                    if graph_file.is_file():
+                        self.city = Ciudad(ox.io.load_graphml(graph_file))
+                    else:
+                        # Desarrollo local sin datos empaquetados: OSMnx puede descargarlo.
+                        self.city = Ciudad()
+        return self.city
 
     @staticmethod
     def hash_street_graph(graph):
@@ -173,12 +188,7 @@ class Runner:
         rows = []
         try:
             qm, qt, model_hash, code_hash = self.model_data()
-            if GRAPH_CACHE.is_file():
-                city = Ciudad(ox.io.load_graphml(GRAPH_CACHE))
-            else:
-                city = Ciudad()
-                GRAPH_CACHE.parent.mkdir(parents=True, exist_ok=True)
-                ox.io.save_graphml(city.G, GRAPH_CACHE)
+            city = self.get_city()
             street_hash = self.hash_street_graph(city.G)
             for offset in range(count):
                 with self.lock:
@@ -299,17 +309,10 @@ class Runner:
     def initialize(self, seed, transit_mode, difficulty="normal"):
         try:
             qm, qt, digest, code_digest = self.model_data()
-            graph_file=GRAPH_CACHE
-            city=None
-            if graph_file.is_file():
-                try: city=Ciudad(ox.io.load_graphml(graph_file))
-                except Exception: city=None
+            city=self.get_city()
             sim = Simulacion(semilla=seed, modo="simulacion", Q_minis=qm, Q_transito=qt,
                              eps_minis=.05, eps_transito=.05, ciudad=city,
                              transito_manual=(transit_mode == "manual"), dificultad=difficulty)
-            if city is None:
-                graph_file.parent.mkdir(parents=True,exist_ok=True)
-                ox.io.save_graphml(sim.ciudad.G,graph_file)
             street_hash=self.hash_street_graph(sim.ciudad.G)
             with self.lock:
                 self.sim = sim; self.model_hash = digest; self.code_hash = code_digest

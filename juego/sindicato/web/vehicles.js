@@ -81,10 +81,21 @@ export function renderDriverDetail(driver) {
   $('unitImageSelect').value = assignedImageId(driver.id);
   const artSlot = $('driverArtImage').closest('[data-art-slot]');
   const artImage = $('driverArtImage');
-  artImage.addEventListener('load', () => artSlot.classList.toggle('has-art', artImage.naturalWidth > 0), { once: true });
-  artImage.addEventListener('error', () => artSlot.classList.remove('has-art'), { once: true });
+  const imageStem = `conductor-${String(driver.id).padStart(2, '0')}`;
+  const candidates = ['webp', 'png', 'jpg', 'jpeg'].flatMap(extension => [
+    `/arte/${imageStem}.${extension}`,
+    `/imgs/${imageStem}.${extension}`,
+    `/imgs/arte/${imageStem}.${extension}`,
+  ]);
+  let candidateIndex = 0;
+  artImage.onload = () => artSlot.classList.toggle('has-art', artImage.naturalWidth > 0);
+  artImage.onerror = () => {
+    artSlot.classList.remove('has-art');
+    candidateIndex += 1;
+    if (candidateIndex < candidates.length) artImage.src = candidates[candidateIndex];
+  };
   artImage.alt = `Retrato de ${driver.name}`;
-  artImage.src = `/imgs/arte/conductor-${String(driver.id).padStart(2, '0')}.webp`;
+  artImage.src = candidates[0];
   renderDriverStats(driver);
 }
 

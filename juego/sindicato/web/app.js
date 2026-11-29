@@ -594,7 +594,7 @@ async function poll() {
   if (polling) return; polling = true;
   try { const response = await fetch('/api/state', { cache: 'no-store' }); setState(await response.json()); }
   catch {}
-  finally { polling = false; setTimeout(poll, document.body.classList.contains('portal-open') ? 900 : 220); }
+  finally { polling = false; setTimeout(poll, document.body.classList.contains('portal-open') ? 900 : 400); }
 }
 poll();
 
