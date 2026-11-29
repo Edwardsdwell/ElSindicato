@@ -215,7 +215,7 @@ class Runner:
                 metrics = {"reputacion_final": round(float(result["rep"]), 2),
                     "faltas_acumuladas": int(result["faltas"]),
                     "cuotas_recaudadas_bs": round(float(sim.cuotas_recaudadas), 2),
-                    "meta_colectiva_cumplida": bool(sim.cuotas_recaudadas >= C.META_SINDICATO_RATIO * len(sim.minis) * C.CUOTA * sim.dificultad["cuota"] * len(C.DIAS_POR_ANO)),
+                    "meta_colectiva_cumplida": bool(result["meta_cumplida"]),
                     "ganadores": result["ganadores"], "ganadores_id": winner_ids,
                     "puntajes": result["puntajes"], "arrestos_transito": int(sim.transito.arrestos),
                     "accidentes": int(sum(m.accidentes for m in sim.minis)),

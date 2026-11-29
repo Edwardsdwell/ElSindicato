@@ -112,9 +112,9 @@ PERSONALIDADES = {
 
 # ---------------- Perfiles de los 5 minibuseros ----------------
 PERFILES = [
-    dict(nombre="Hilarión Mamani Colque",  modelo="Toyota Hiace 2008",    v_estandar=28, v_maxima=70, personalidad="agresivo", familia=142,  tipo_familia="familia (4 hijos)"),
-    dict(nombre="Jheanine Añez Condori",     modelo="JinCheng Jinbei ",    v_estandar=26, v_maxima=60, personalidad="pasivo",   familia=180, tipo_familia="familia (madre enferma)"),
-    dict(nombre="Eleuterio Apaza Conde",    modelo="Foton View CS2",  v_estandar=27, v_maxima=65, personalidad="volatil",  familia=105,  tipo_familia="deuda por vicios"),
-    dict(nombre="Yotoko Kakita Tokame Flores", modelo="Kingo Minivan", v_estandar=30, v_maxima=80, personalidad="agresivo", familia=195, tipo_familia="familia (hipoteca)"),
-    dict(nombre="Ricardo Kanye Milos West",    modelo="Kingo 17 DK4 MT6",       v_estandar=25, v_maxima=58, personalidad="volatil",  familia=127, tipo_familia="familia (2 hijos)"),
+    dict(nombre="Conductor 01", modelo="Minibús A", v_estandar=28, v_maxima=70, personalidad="agresivo", familia=142, tipo_familia="hogar simulado con dependientes"),
+    dict(nombre="Conductor 02", modelo="Minibús B", v_estandar=26, v_maxima=60, personalidad="pasivo", familia=180, tipo_familia="gastos médicos sintéticos"),
+    dict(nombre="Conductor 03", modelo="Minibús C", v_estandar=27, v_maxima=65, personalidad="volatil", familia=105, tipo_familia="obligaciones personales sintéticas"),
+    dict(nombre="Conductor 04", modelo="Minibús D", v_estandar=30, v_maxima=80, personalidad="agresivo", familia=195, tipo_familia="vivienda simulada"),
+    dict(nombre="Conductor 05", modelo="Minibús E", v_estandar=25, v_maxima=58, personalidad="volatil", familia=127, tipo_familia="hogar simulado con dependientes"),
 ]

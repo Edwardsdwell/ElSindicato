@@ -1,18 +1,437 @@
 {
   "proyecto": "Dies Irae",
-  "fecha": "2026-11-23T22:29:05",
-  "semilla": 0,
+  "fecha": "2026-11-28T19:31:24-04:00",
+  "semilla": 1000,
+  "semillas_entrenamiento_minis": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+  ],
+  "semillas_entrenamiento_transito": [
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+  ],
+  "replicas_entrenamiento": 5,
+  "ensamble": "media aritmética elemento a elemento de las tablas Q de réplicas independientes",
+  "auditoria_visitas": [
+    {
+      "semilla": 1000,
+      "minibuses": [
+        {
+          "id": 1,
+          "estados_visitados": 859,
+          "pares_estado_accion_visitados": 4794,
+          "actualizaciones": 47030,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 522,
+            "atropellar_pasajero": 486
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 522,
+            "atropellar_pasajero": 486
+          }
+        },
+        {
+          "id": 2,
+          "estados_visitados": 670,
+          "pares_estado_accion_visitados": 3861,
+          "actualizaciones": 47843,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 482,
+            "atropellar_pasajero": 492
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 482,
+            "atropellar_pasajero": 492
+          }
+        },
+        {
+          "id": 3,
+          "estados_visitados": 812,
+          "pares_estado_accion_visitados": 4710,
+          "actualizaciones": 47228,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 509,
+            "atropellar_pasajero": 480
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 509,
+            "atropellar_pasajero": 480
+          }
+        },
+        {
+          "id": 4,
+          "estados_visitados": 696,
+          "pares_estado_accion_visitados": 4139,
+          "actualizaciones": 45409,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 484,
+            "atropellar_pasajero": 482
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 484,
+            "atropellar_pasajero": 482
+          }
+        },
+        {
+          "id": 5,
+          "estados_visitados": 774,
+          "pares_estado_accion_visitados": 4622,
+          "actualizaciones": 47248,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 476,
+            "atropellar_pasajero": 512
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 476,
+            "atropellar_pasajero": 512
+          }
+        }
+      ],
+      "transito": {
+        "estados_visitados": 34,
+        "pares_estado_accion_visitados": 140,
+        "actualizaciones": 28142
+      }
+    },
+    {
+      "semilla": 1001,
+      "minibuses": [
+        {
+          "id": 1,
+          "estados_visitados": 813,
+          "pares_estado_accion_visitados": 4722,
+          "actualizaciones": 46414,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 482,
+            "atropellar_pasajero": 494
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 482,
+            "atropellar_pasajero": 494
+          }
+        },
+        {
+          "id": 2,
+          "estados_visitados": 633,
+          "pares_estado_accion_visitados": 3897,
+          "actualizaciones": 47562,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 490,
+            "atropellar_pasajero": 492
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 490,
+            "atropellar_pasajero": 492
+          }
+        },
+        {
+          "id": 3,
+          "estados_visitados": 774,
+          "pares_estado_accion_visitados": 4774,
+          "actualizaciones": 46909,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 485,
+            "atropellar_pasajero": 487
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 485,
+            "atropellar_pasajero": 487
+          }
+        },
+        {
+          "id": 4,
+          "estados_visitados": 623,
+          "pares_estado_accion_visitados": 4016,
+          "actualizaciones": 47750,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 481,
+            "atropellar_pasajero": 485
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 481,
+            "atropellar_pasajero": 485
+          }
+        },
+        {
+          "id": 5,
+          "estados_visitados": 829,
+          "pares_estado_accion_visitados": 4803,
+          "actualizaciones": 47138,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 524,
+            "atropellar_pasajero": 517
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 524,
+            "atropellar_pasajero": 517
+          }
+        }
+      ],
+      "transito": {
+        "estados_visitados": 33,
+        "pares_estado_accion_visitados": 133,
+        "actualizaciones": 28057
+      }
+    },
+    {
+      "semilla": 1002,
+      "minibuses": [
+        {
+          "id": 1,
+          "estados_visitados": 772,
+          "pares_estado_accion_visitados": 4574,
+          "actualizaciones": 47618,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 512,
+            "atropellar_pasajero": 477
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 512,
+            "atropellar_pasajero": 477
+          }
+        },
+        {
+          "id": 2,
+          "estados_visitados": 646,
+          "pares_estado_accion_visitados": 3822,
+          "actualizaciones": 47360,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 477,
+            "atropellar_pasajero": 505
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 477,
+            "atropellar_pasajero": 505
+          }
+        },
+        {
+          "id": 3,
+          "estados_visitados": 810,
+          "pares_estado_accion_visitados": 4767,
+          "actualizaciones": 48064,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 521,
+            "atropellar_pasajero": 451
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 521,
+            "atropellar_pasajero": 451
+          }
+        },
+        {
+          "id": 4,
+          "estados_visitados": 648,
+          "pares_estado_accion_visitados": 3974,
+          "actualizaciones": 45206,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 490,
+            "atropellar_pasajero": 497
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 490,
+            "atropellar_pasajero": 497
+          }
+        },
+        {
+          "id": 5,
+          "estados_visitados": 782,
+          "pares_estado_accion_visitados": 4524,
+          "actualizaciones": 47241,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 519,
+            "atropellar_pasajero": 480
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 519,
+            "atropellar_pasajero": 480
+          }
+        }
+      ],
+      "transito": {
+        "estados_visitados": 34,
+        "pares_estado_accion_visitados": 136,
+        "actualizaciones": 28660
+      }
+    },
+    {
+      "semilla": 1003,
+      "minibuses": [
+        {
+          "id": 1,
+          "estados_visitados": 847,
+          "pares_estado_accion_visitados": 5066,
+          "actualizaciones": 46252,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 521,
+            "atropellar_pasajero": 498
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 521,
+            "atropellar_pasajero": 498
+          }
+        },
+        {
+          "id": 2,
+          "estados_visitados": 648,
+          "pares_estado_accion_visitados": 3841,
+          "actualizaciones": 47809,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 492,
+            "atropellar_pasajero": 448
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 492,
+            "atropellar_pasajero": 448
+          }
+        },
+        {
+          "id": 3,
+          "estados_visitados": 793,
+          "pares_estado_accion_visitados": 4736,
+          "actualizaciones": 48553,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 514,
+            "atropellar_pasajero": 493
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 514,
+            "atropellar_pasajero": 493
+          }
+        },
+        {
+          "id": 4,
+          "estados_visitados": 667,
+          "pares_estado_accion_visitados": 4217,
+          "actualizaciones": 46378,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 505,
+            "atropellar_pasajero": 475
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 505,
+            "atropellar_pasajero": 475
+          }
+        },
+        {
+          "id": 5,
+          "estados_visitados": 787,
+          "pares_estado_accion_visitados": 4664,
+          "actualizaciones": 46956,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 502,
+            "atropellar_pasajero": 486
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 502,
+            "atropellar_pasajero": 486
+          }
+        }
+      ],
+      "transito": {
+        "estados_visitados": 35,
+        "pares_estado_accion_visitados": 139,
+        "actualizaciones": 28204
+      }
+    },
+    {
+      "semilla": 1004,
+      "minibuses": [
+        {
+          "id": 1,
+          "estados_visitados": 834,
+          "pares_estado_accion_visitados": 4920,
+          "actualizaciones": 47682,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 542,
+            "atropellar_pasajero": 474
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 542,
+            "atropellar_pasajero": 474
+          }
+        },
+        {
+          "id": 2,
+          "estados_visitados": 657,
+          "pares_estado_accion_visitados": 3783,
+          "actualizaciones": 46747,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 453,
+            "atropellar_pasajero": 513
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 453,
+            "atropellar_pasajero": 513
+          }
+        },
+        {
+          "id": 3,
+          "estados_visitados": 774,
+          "pares_estado_accion_visitados": 4667,
+          "actualizaciones": 46319,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 474,
+            "atropellar_pasajero": 497
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 474,
+            "atropellar_pasajero": 497
+          }
+        },
+        {
+          "id": 4,
+          "estados_visitados": 637,
+          "pares_estado_accion_visitados": 4025,
+          "actualizaciones": 47218,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 473,
+            "atropellar_pasajero": 499
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 473,
+            "atropellar_pasajero": 499
+          }
+        },
+        {
+          "id": 5,
+          "estados_visitados": 753,
+          "pares_estado_accion_visitados": 4532,
+          "actualizaciones": 47356,
+          "visitas_acciones_letales": {
+            "estrellar_unidad": 485,
+            "atropellar_pasajero": 512
+          },
+          "selecciones_acciones_letales": {
+            "estrellar_unidad": 485,
+            "atropellar_pasajero": 512
+          }
+        }
+      ],
+      "transito": {
+        "estados_visitados": 34,
+        "pares_estado_accion_visitados": 138,
+        "actualizaciones": 28426
+      }
+    }
+  ],
   "dias_minis": 6000,
   "dias_transito": 2000,
   "dias_evaluacion": 365,
   "epsilon": {
-    "inicial": 0.6,
-    "final": 0.05,
+    "minis_inicial": 0.6,
+    "minis_minimo": 0.05,
+    "transito": 0.3
+  },
+  "epsilon_evaluacion": {
     "minis": 0.02,
     "transito": 0.0
   },
-  "tanque_nominal_litros": 80,
-  "nota_combustible": "El valor de tanque es metadato de referencia; verificar que config.py y entorno.py lo implementen y que el consumo afecte las transiciones/recompensas.",
   "alfa": 0.1,
   "gamma": 0.97,
   "n_estados_mini": 1728,
@@ -21,33 +440,33 @@
   "agentes": [
     {
       "archivo": "mini1.npy",
-      "nombre": "Hilarión Mamani Colque",
+      "nombre": "Conductor 01",
       "personalidad": "agresivo",
-      "modelo": "Toyota Hiace 2008"
+      "modelo": "Minibús A"
     },
     {
       "archivo": "mini2.npy",
-      "nombre": "Jheanine Añez Condori",
+      "nombre": "Conductor 02",
       "personalidad": "pasivo",
-      "modelo": "JinCheng Jinbei "
+      "modelo": "Minibús B"
     },
     {
       "archivo": "mini3.npy",
-      "nombre": "Eleuterio Apaza Conde",
+      "nombre": "Conductor 03",
       "personalidad": "volatil",
-      "modelo": "Foton View CS2"
+      "modelo": "Minibús C"
     },
     {
       "archivo": "mini4.npy",
-      "nombre": "Yotoko Kakita Tokame Flores",
+      "nombre": "Conductor 04",
       "personalidad": "agresivo",
-      "modelo": "Kingo Minivan"
+      "modelo": "Minibús D"
     },
     {
       "archivo": "mini5.npy",
-      "nombre": "Ricardo Kanye Milos West",
+      "nombre": "Conductor 05",
       "personalidad": "volatil",
-      "modelo": "Kingo 17 DK4 MT6"
+      "modelo": "Minibús E"
     },
     {
       "archivo": "transito.npy",
@@ -80,12 +499,12 @@
   "metricas": {
     "dias_completados": 365,
     "reputacion_final": 5.0,
-    "ingreso_medio_minibus_dia": 319.16,
-    "faltas_dia": 0.48,
-    "accidentes_dia": 0.41,
+    "ingreso_medio_minibus_dia": 308.21,
+    "faltas_dia": 0.41,
+    "accidentes_dia": 0.35,
     "arrestos_transito_dia": 0.0,
-    "dia_activacion_transito": 241,
-    "resultado": "BUENO: varios sobreviven empatados en cumplimiento de metas (meta colectiva del sindicato NO alcanzada)"
+    "dia_activacion_transito": 206,
+    "resultado": "BUENO: varios sobreviven empatados en cumplimiento de metas"
   },
   "historial": [
     {
@@ -111,6 +530,23 @@
         "resultado": "BUENO: varios sobreviven empatados en cumplimiento de metas (meta colectiva del sindicato NO alcanzada)"
       },
       "tipo": "evaluación de las políticas guardadas"
+    },
+    {
+      "fecha": "2026-11-28T19:31:24-04:00",
+      "semilla": 1000,
+      "dias_minis": 6000,
+      "dias_transito": 2000,
+      "dias_evaluacion": 365,
+      "metricas": {
+        "dias_completados": 365,
+        "reputacion_final": 5.0,
+        "ingreso_medio_minibus_dia": 308.21,
+        "faltas_dia": 0.41,
+        "accidentes_dia": 0.35,
+        "arrestos_transito_dia": 0.0,
+        "dia_activacion_transito": 206,
+        "resultado": "BUENO: varios sobreviven empatados en cumplimiento de metas"
+      }
     }
   ]
 }

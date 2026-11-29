@@ -70,7 +70,7 @@ export function renderDriverDetail(driver) {
     <label class="skin-assign">Imagen asignada<select id="unitImageSelect" aria-label="Asignar imagen de la unidad"></select></label>
     <figure class="driver-art-slot" data-art-slot>
       <img id="driverArtImage" alt="" loading="lazy">
-      <div class="driver-art-empty"><span>Retrato del conductor</span><small>Imagen por añadir</small></div>
+      <div class="driver-art-empty"><span>Agente sintético</span><small>Sin fotografía individual</small></div>
     </figure>
   </div><div id="driverSpecs" class="driver-specs"></div>
   <section id="driverTraitComparison" class="driver-trait-comparison"></section>

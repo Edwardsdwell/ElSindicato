@@ -87,6 +87,7 @@ class Simulacion:
         self.rng = np.random.default_rng(semilla); self.modo = modo; self.ciudad = ciudad or Ciudad()
         self.aprende_m, self.aprende_t, self.eps_m, self.eps_t, self.registrar = aprende_minis, aprende_transito, eps_minis, eps_transito, bitacora
         self.politica = politica
+        self.horizonte_planificado = None
         self.minis = []
         for i, p in enumerate(C.PERFILES):
             cerebro = AgenteTabular(N_ESTADOS_MINI, N_ACC, "sarsa", self.rng, C.ALFA, C.GAMMA)
@@ -400,7 +401,9 @@ class Simulacion:
             r += 1.0 * inf["vueltas"] - (1.0 if inf["multado"] else 0) - 0.03 * self._presion(m)
             if inf["peatones"]:
                 r += 1.25 * min(inf["peatones"], 3) if acc.nombre == "ceder_paso" else -0.2 * min(inf["peatones"], 3)
-            r += m.lam * C.PESO_COLECTIVO * d_rep / len(trabajadores)   # término colectivo
+            # Mantener fijo el reparto evita amplificar el incentivo individual al
+            # desaparecer agentes de la flota.
+            r += m.lam * C.PESO_COLECTIVO * d_rep / len(self.minis)
             if inf["evento"]: r -= 0.5
             m.pendiente = (inf["s"], inf["a"], r)
             if arrestado is m: m.pendiente = (m.pendiente[0], m.pendiente[1], m.pendiente[2] - 30.0)
@@ -502,8 +505,13 @@ class Simulacion:
     # ------------------------------------------------------------ bucle principal
     def correr(self, n_dias, plan_eps=None, verbose=True):
         """plan_eps(k, n_dias) -> ε de los minis en el día k del tramo (para decaimiento de exploración)."""
+        self.horizonte_planificado = n_dias
         for k in range(n_dias):
-            if self.terminado: break
+            if self.terminado:
+                # Para comparar políticas, conservar el mismo horizonte calendario.
+                # El estado absorbente no genera nuevas transiciones ni recompensas.
+                self.dia += 1
+                continue
             if plan_eps: self.eps_m = plan_eps(k, n_dias)
             dsem = self.dia % 7; self._iniciar_dia(dsem)
             for t in range(C.TICKS): self.tick(t, dsem)
@@ -519,7 +527,9 @@ class Simulacion:
             anios = len(C.DIAS_POR_ANO); g = m.metas_anio + [0.0] * (anios - len(m.metas_anio))
             return float(np.mean(g))
         puntajes = {m.idx: puntaje(m) for m in self.minis}
-        meta_cumplida = self.cuotas_recaudadas >= C.META_SINDICATO_RATIO * len(self.minis) * C.CUOTA * self.dificultad["cuota"] * len(C.DIAS_POR_ANO)
+        dias_objetivo = self.horizonte_planificado or self.dia
+        cuotas_posibles = len(self.minis) * C.CUOTA * self.dificultad["cuota"] * dias_objetivo / 365
+        meta_cumplida = self.cuotas_recaudadas >= C.META_SINDICATO_RATIO * cuotas_posibles
         ganadores = None
         if self.terminado or not vivos: final = f"MALO: todos pierden ({self.motivo_fin or 'sin sobrevivientes'})"
         elif self.rep < C.REP_MIN_REQ: final = "AMARGO: sobreviven, pero el sindicato está desprestigiado (rep < 4.2) y nadie gana"
@@ -540,6 +550,8 @@ class Simulacion:
                     maxima_deuda_quien=max(self.minis, key=lambda m: m.deuda_maxima).nombre if self.minis else None,
                     maxima_ganancia=max((m.ganancia_maxima for m in self.minis), default=0.0),
                     maxima_ganancia_quien=max(self.minis, key=lambda m: m.ganancia_maxima).nombre if self.minis else None,
-                    cuotas_recaudadas=self.cuotas_recaudadas, meta_cumplida=bool(meta_cumplida), faltas=self.faltas,
+                    cuotas_recaudadas=self.cuotas_recaudadas, meta_cumplida=bool(meta_cumplida),
+                    meta_colectiva_objetivo=round(C.META_SINDICATO_RATIO * cuotas_posibles, 2),
+                    faltas=self.faltas,
                     dia_transito=self.transito.dia_activacion, dificultad=self.dificultad_id)
 

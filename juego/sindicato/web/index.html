@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f3f0e5">
-  <meta name="description" content="Simulación entre cinco minibuses y Tránsito en la línea 369 de La Paz.">
-  <title>Línea 369 · Sindicato de Transporte 11 de Septiembre</title>
+  <meta name="description" content="Simulación exploratoria ficticia de minibuses y control de tránsito, con geografía urbana de La Paz.">
+  <title>El Sindicato · Simulación urbana</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -20,8 +20,8 @@
   <dialog id="routePortal" class="portal-overlay" aria-labelledby="portalTitle" aria-hidden="true" inert>
     <div class="portal-atmosphere" aria-hidden="true"></div>
     <header class="portal-heading">
-      <div class="portal-brand"><span class="portal-seal">369</span><span>Sindicato 11 de Septiembre<small>La Paz · Bolivia</small></span></div>
-      <div class="portal-intro"><p class="portal-kicker">Línea 369 · La Paz</p><h1 id="portalTitle">Centro de mando</h1><p>Cinco vistas para seguir el aprendizaje de la ruta.</p></div>
+      <div class="portal-brand"><span class="portal-seal">SIM</span><span>El Sindicato<small>Entorno sintético · La Paz</small></span></div>
+      <div class="portal-intro"><p class="portal-kicker">Simulación urbana · La Paz</p><h1 id="portalTitle">Centro de mando</h1><p>Cinco vistas para seguir el aprendizaje de la ruta.</p></div>
       <div class="portal-actions"><button id="closePortal" class="portal-close" type="button">Cerrar menú</button></div>
     </header>
     <div class="portal-menu" role="group" aria-label="Secciones del centro de operaciones">
@@ -45,7 +45,7 @@
   </dialog>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="Sindicato 11 de Septiembre, inicio">
-      <span class="brand-mark">369</span>
+      <span class="brand-mark">SIM</span>
       <span class="brand-copy"><b>SINDICATO</b><small>11 de Septiembre · La Paz</small></span>
     </a>
     <nav class="view-nav" aria-label="Secciones de la simulación">
@@ -69,15 +69,16 @@
     <section class="dispatch-head">
       <div class="dispatch-title">
           <span class="kicker">CIUDAD EN MOVIMIENTO · SERVICIO DIURNO</span>
-          <h1>La Paz · línea <em>369</em></h1>
-        <p>Cinco minibuses y Tránsito aprenden sobre el corredor Villa Fátima–Cotahuma.</p>
+          <h1>La Paz · <em>corredor simulado</em></h1>
+        <p>Cinco agentes sintéticos y Tránsito interactúan en una red vial urbana usada como contexto geográfico.</p>
+        <p class="model-disclaimer">Escenario ficticio. Los nombres, perfiles, conductas, costes y resultados no describen a personas ni a una línea de transporte real.</p>
       </div>
       <div class="run-controls glass-panel">
         <label>Semilla <input id="seed" type="number" min="0" value="42"></label>
         <label>Duración <select id="days"><option value="913">2,5 años · 913 días</option><option value="1826">5 años · 1.826 días</option><option value="365">1 año · 365 días</option><option value="30">30 días</option></select></label>
         <label>Tránsito <select id="transitMode" title="Se aplica al próximo despacho"><option value="automatic" selected>Automático · 120 faltas</option><option value="manual">Manual · a pedido</option></select></label>
         <label>Dificultad <select id="difficulty" title="Ajusta cuotas, combustible y desgaste para esta corrida"><option value="facil">Fácil · menores gastos</option><option value="normal" selected>Normal · economía base</option><option value="dificil">Difícil · mayores gastos</option></select></label>
-        <button id="start" class="button-start" type="button">Iniciar simulación</button>
+        <button id="start" class="button-start" type="button">Simulacion</button>
       </div>
       <p id="runFeedback" class="run-feedback" role="alert" hidden></p>
     </section>
@@ -101,14 +102,14 @@
     <section id="cityView" class="city-layout">
       <article class="city-panel glass-panel">
         <header class="panel-heading">
-          <div><span class="kicker">Corredor operativo · línea 369</span><h2>Villa Fátima <i>→</i> Cotahuma</h2></div>
+          <div><span class="kicker">Escenario sintético · red vial de La Paz</span><h2>Ruta de simulación</h2></div>
           <span class="map-label"><i></i><span>Red vial de La Paz</span></span>
         </header>
         <div class="map-wrap">
-          <canvas id="cityMap" aria-label="Mapa animado de la línea 369 con minibuses, tráfico, peatones y Tránsito" aria-describedby="mapDescription"></canvas>
-          <p id="mapDescription" class="visually-hidden">El mapa muestra el corredor de Villa Fátima a Cotahuma, la ubicación aproximada de las paradas, los minibuses, el tráfico, los peatones y las unidades de Tránsito.</p>
+          <canvas id="cityMap" aria-label="Mapa animado de una ruta sintética con minibuses, tráfico, peatones y Tránsito" aria-describedby="mapDescription"></canvas>
+          <p id="mapDescription" class="visually-hidden">El mapa usa geometría vial de OpenStreetMap para mostrar una ruta sintética, minibuses, tráfico, peatones y Tránsito. No muestra la operación de una línea real.</p>
           <div class="map-loading" id="overlay"><span class="spinner"></span><b>Listo para salir</b><small>Las unidades esperan la señal de despacho.</small></div>
-          <div class="map-corner">La Paz <span>·</span> línea 369</div>
+          <div class="map-corner">La Paz <span>·</span> entorno sintético</div>
           <div class="map-legend"><span><i class="legend-road"></i>Ruta</span><span><i class="legend-mini">●</i>Minibuses</span><span><i class="legend-police">●</i>Tránsito</span><span><i class="legend-ped">●</i>Peatones</span><span><i class="legend-event">!</i>Incidente</span></div>
         </div>
         <div class="timeline"><span id="timelineLabel">Año 1</span><div class="track"><i id="timelineFill"></i></div><span id="progressLabel">0%</span></div>

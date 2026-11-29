@@ -23,8 +23,8 @@ function composeViews() {
     <section class="asset-gallery" aria-labelledby="assetGalleryTitle">
       <div class="asset-gallery-heading"><h2 id="assetGalleryTitle">Archivo visual de la ruta</h2><p>Coloca tus imágenes en <code>Apartado multimedia/assets/imagenes/</code>.</p></div>
       <div class="asset-gallery-grid">
-        <figure class="asset-slot"><div class="asset-frame"><img src="/assets/imagenes/corredor-369.jpeg" alt="Vista del corredor Villa Fátima–Cotahuma" loading="eager"><span class="asset-placeholder">Cargando imagen…</span></div><figcaption><b>Corredor de la línea 369</b><code>Apartado multimedia/assets/imagenes/corredor-369.jpeg</code></figcaption></figure>
-        <figure class="asset-slot"><div class="asset-frame"><img src="/assets/imagenes/flota-369.jpg" alt="Flota de minibuses de la línea 369" loading="eager"><span class="asset-placeholder">Cargando imagen…</span></div><figcaption><b>Flota de minibuses</b><code>Apartado multimedia/assets/imagenes/flota-369.jpg</code></figcaption></figure>
+        <figure class="asset-slot"><div class="asset-frame"><img src="/assets/imagenes/corredor-369.jpeg" alt="Imagen geográfica de referencia; no corresponde a una salida simulada" loading="eager"><span class="asset-placeholder">Cargando imagen…</span></div><figcaption><b>Referencia geográfica</b><code>Apartado multimedia/assets/imagenes/corredor-369.jpeg</code></figcaption></figure>
+        <figure class="asset-slot"><div class="asset-frame"><img src="/assets/imagenes/flota-369.jpg" alt="Imagen ilustrativa de vehículos; no representa agentes simulados" loading="eager"><span class="asset-placeholder">Cargando imagen…</span></div><figcaption><b>Vehículos ilustrativos</b><code>Apartado multimedia/assets/imagenes/flota-369.jpg</code></figcaption></figure>
         <figure class="asset-slot"><div class="asset-frame"><img src="/assets/imagenes/la-paz-diurna.webp" alt="La Paz durante el servicio diurno" loading="eager"><span class="asset-placeholder">Cargando imagen…</span></div><figcaption><b>La Paz de día</b><code>Apartado multimedia/assets/imagenes/la-paz-diurna.webp</code></figcaption></figure>
       </div>
     </section>
