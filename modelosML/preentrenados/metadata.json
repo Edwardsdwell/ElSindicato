@@ -440,31 +440,31 @@
   "agentes": [
     {
       "archivo": "mini1.npy",
-      "nombre": "Conductor 01",
+      "nombre": "Hilarión Mamani Colque",
       "personalidad": "agresivo",
       "modelo": "Minibús A"
     },
     {
       "archivo": "mini2.npy",
-      "nombre": "Conductor 02",
+      "nombre": "Jheanine Añez Condori",
       "personalidad": "pasivo",
       "modelo": "Minibús B"
     },
     {
       "archivo": "mini3.npy",
-      "nombre": "Conductor 03",
+      "nombre": "Eleuterio Apaza Conde",
       "personalidad": "volatil",
       "modelo": "Minibús C"
     },
     {
       "archivo": "mini4.npy",
-      "nombre": "Conductor 04",
+      "nombre": "Yotoko Kakita Tokame Flores",
       "personalidad": "agresivo",
       "modelo": "Minibús D"
     },
     {
       "archivo": "mini5.npy",
-      "nombre": "Conductor 05",
+      "nombre": "Ricardo Kanye Milos West",
       "personalidad": "volatil",
       "modelo": "Minibús E"
     },
